@@ -198,6 +198,8 @@ const ui = {
   touchJoystick: document.getElementById('touch-joystick'),
   joyKnob: document.getElementById('joy-knob'),
   touchSprint: document.getElementById('touch-sprint'),
+  btnHome: document.getElementById('btn-home'),
+  btnLevels: document.getElementById('btn-levels'),
   btnGuide: document.getElementById('btn-guide'),
   btnGuideClose: document.getElementById('btn-guide-close'),
   btnMute: document.getElementById('btn-mute'),
@@ -561,6 +563,7 @@ function renderMenu() {
   state.mode = 'MENU';
   state.quiz = null;
   state.replay = null;
+  ui.btnPause.textContent = 'Pause';
   ui.quizPanel.classList.add('hidden');
   resizeCanvas();
   const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
@@ -572,7 +575,10 @@ function renderMenu() {
     <div class="quiz-label">Difficulty</div>
     <div class="diff-row">${diffBtns}</div>
     <p style="font-size:0.78rem;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Sprint: <b>Shift</b> &nbsp;|&nbsp; Guide: <b>G</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
-    <button class="btn-primary" id="act-start">Start Expedition</button>
+    <div class="menu-actions">
+      <button class="btn-primary" id="act-start">Start Expedition</button>
+      <button class="btn-sec" id="act-levels">Choose Level</button>
+    </div>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
     state.diff = b.dataset.diff;
@@ -583,6 +589,33 @@ function renderMenu() {
     state.lives = DIFFS[state.diff].lives;
     startLevel(0);
   };
+  document.getElementById('act-levels').onclick = renderLevelSelect;
+}
+
+function renderLevelSelect() {
+  state.mode = 'MENU';
+  state.quiz = null;
+  state.replay = null;
+  ui.btnPause.textContent = 'Pause';
+  ui.quizPanel.classList.add('hidden');
+  resizeCanvas();
+  const lvlBtns = LEVELS.map((lv, idx) =>
+    `<button class="lvl-btn" data-lvl="${idx}"><strong>Lv ${lv.id}: ${lv.name}</strong><span>${lv.newMechanic}</span></button>`
+  ).join('');
+  showOverlay(`
+    <h2>Choose Level</h2>
+    <p style="font-size:0.82rem;margin-bottom:0.4rem">Difficulty: <b>${DIFFS[state.diff].label}</b> (${DIFFS[state.diff].lives} hearts)</p>
+    <div class="level-grid">${lvlBtns}</div>
+    <div class="menu-actions">
+      <button class="btn-sec" id="act-home">Back to Home</button>
+    </div>
+  `);
+  ui.card.querySelectorAll('.lvl-btn').forEach(b => b.onclick = () => {
+    state.score = 0;
+    state.lives = DIFFS[state.diff].lives;
+    startLevel(Number(b.dataset.lvl));
+  });
+  document.getElementById('act-home').onclick = renderMenu;
 }
 
 function startLevel(idx) {
@@ -594,7 +627,11 @@ function startLevel(idx) {
     <h2>${lv.name}</h2>
     <p>${lv.desc}</p>
     <p style="font-size:0.85rem"><b>Trails:</b> ${lv.trails} &nbsp;•&nbsp; <b>Time:</b> ${state.timer}s</p>
-    <button class="btn-primary" id="act-go">Begin Level</button>
+    <div class="menu-actions">
+      <button class="btn-primary" id="act-go">Begin Level</button>
+      <button class="btn-sec" id="act-lvls">Levels</button>
+      <button class="btn-sec" id="act-home">Home</button>
+    </div>
   `);
   document.getElementById('act-go').onclick = () => {
     state.mode = 'PLAYING';
@@ -602,6 +639,8 @@ function startLevel(idx) {
     beep(520, 0.12);
     updateHUD();
   };
+  document.getElementById('act-lvls').onclick = renderLevelSelect;
+  document.getElementById('act-home').onclick = renderMenu;
 }
 
 function openQuiz() {
@@ -668,9 +707,15 @@ function openQuiz() {
               <h2>Level ${lv.id} Complete!</h2>
               <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Total Score: <b>${state.score}</b></p>
               <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
-              <button class="btn-primary" id="act-next">Next Level</button>
+              <div class="menu-actions">
+                <button class="btn-primary" id="act-next">Next Level</button>
+                <button class="btn-sec" id="act-lvls">Levels</button>
+                <button class="btn-sec" id="act-home">Home</button>
+              </div>
             `);
             document.getElementById('act-next').onclick = () => startLevel(state.levelIdx + 1);
+            document.getElementById('act-lvls').onclick = renderLevelSelect;
+            document.getElementById('act-home').onclick = renderMenu;
           } else {
             state.mode = 'WIN';
             showOverlay(`
@@ -678,9 +723,13 @@ function openQuiz() {
               <p>All 10 wildlife levels tracked and classified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
               <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
               <p style="font-size:1.15rem;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
-              <button class="btn-primary" id="act-again">Play Again</button>
+              <div class="menu-actions">
+                <button class="btn-primary" id="act-again">Home</button>
+                <button class="btn-sec" id="act-lvls">Choose Level</button>
+              </div>
             `);
             document.getElementById('act-again').onclick = renderMenu;
+            document.getElementById('act-lvls').onclick = renderLevelSelect;
           }
         }
       } else if (lv.special?.tutorial) {
@@ -715,9 +764,13 @@ function damagePlayer(reason) {
       <h2 style="color:#a33128">Trail Lost</h2>
       <p>${reason}</p>
       <p>Final Score: <b>${state.score}</b></p>
-      <button class="btn-primary" id="act-retry">Return to Menu</button>
+      <div class="menu-actions">
+        <button class="btn-primary" id="act-retry">Home</button>
+        <button class="btn-sec" id="act-lvls">Choose Level</button>
+      </div>
     `);
     document.getElementById('act-retry').onclick = renderMenu;
+    document.getElementById('act-lvls').onclick = renderLevelSelect;
   }
   updateHUD();
 }
@@ -726,8 +779,18 @@ function togglePause() {
   if (state.mode === 'PLAYING' && !state.quiz) {
     state.mode = 'PAUSED';
     ui.btnPause.textContent = 'Resume';
-    showOverlay(`<h2>Paused</h2><p>Take a breather, Ranger.</p><button class="btn-primary" id="act-res">Resume</button>`);
+    showOverlay(`
+      <h2>Paused</h2>
+      <p>Take a breather, Ranger.</p>
+      <div class="menu-actions">
+        <button class="btn-primary" id="act-res">Resume</button>
+        <button class="btn-sec" id="act-lvls">Levels</button>
+        <button class="btn-sec" id="act-home">Home</button>
+      </div>
+    `);
     document.getElementById('act-res').onclick = togglePause;
+    document.getElementById('act-lvls').onclick = renderLevelSelect;
+    document.getElementById('act-home').onclick = renderMenu;
   } else if (state.mode === 'PAUSED') {
     state.mode = 'PLAYING';
     ui.btnPause.textContent = 'Pause';
@@ -1201,6 +1264,8 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => state.keys[e.code] = false);
 window.addEventListener('resize', resizeCanvas);
+ui.btnHome.onclick = renderMenu;
+ui.btnLevels.onclick = renderLevelSelect;
 ui.btnGuide.onclick = () => toggleGuide();
 ui.btnGuideClose.onclick = () => toggleGuide(false);
 ui.btnPause.onclick = togglePause;

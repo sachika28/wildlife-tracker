@@ -100,6 +100,33 @@ button:active { transform: scale(0.97); }
   font-size: 0.9rem;
 }
 
+.menu-actions {
+  display: flex;
+  gap: 0.55rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0.85rem;
+  text-align: left;
+}
+.lvl-btn {
+  background: #e3d6bc;
+  color: var(--ink);
+  border: 0.1rem solid #9b8766;
+  padding: 0.42rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.lvl-btn strong { font-size: 0.82rem; color: #223220; }
+.lvl-btn span { font-size: 0.7rem; color: #544938; line-height: 1.2; }
+
 #objective-bar {
   flex: 1;
   min-width: 0;
