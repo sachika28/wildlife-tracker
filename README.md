@@ -1,15 +1,31 @@
 # Wildlife Tracker
 
-A 2D procedural HTML5 Canvas tracking game where a park ranger follows sequential animal trails, avoids hazards, and classifies each animal and destination using the Field Guide.
+G0480 | Nature | Hard | SoISDS GameHub, Team T023
+
+A 2D browser game where you play a park ranger following animal footprints across a reserve. Walk each trail in order, avoid hazards, then use the Field Guide to identify the animal and where it was headed. Built with HTML5 Canvas and vanilla JavaScript, with no libraries or asset files.
+
+**Play it:** https://sachika28.github.io/wildlife-tracker-g0480/
+
+## Controls
+
+| Action | Keys |
+|---|---|
+| Move | WASD / arrow keys (touch joystick on mobile) |
+| Sprint | Shift |
+| Field Guide | G |
+| Pause / Mute | P / M |
 
 ## Levels
-1. **Meadow Basics** — Tutorial trail with highlighted next print, hints on wrong identification, and no hazards.
-2. **Crossing Paths** — Two overlapping trails, mud slowdown zones, and a patrolling predator with a vision cone.
-3. **Silent Stalkers** — Three similar paw-print species (`Red Fox`, `Gray Wolf`, `Bobcat / Lynx`) with slowly fading tracks.
-4. **Fading Memories** — Quick-fade tracks that vanish within seconds; memorize the path order.
-5. **Night Watch** — Night mode where trails are visible only inside your flashlight radius.
-6. **Mist & Stalkers** — Dense rolling fog combined with two patrolling predators.
-7. **River Crossing** — Central river with mossy stepping stones; trails continue on the far bank.
-8. **Storm Front** — Telegraphed wind gusts push the ranger while rain erases middle prints to infer across gaps.
-9. **Grand Census** — Four overlapping trails to track and identify before the timer expires.
-10. **Midnight Apex** — Final expedition combining night, fog, and patrolling predators across three trails.
+
+| # | Name | Mechanic |
+|---|---|---|
+| 1 | Meadow Basics | Tutorial, highlighted prints, no hazards |
+| 2 | Crossing Paths | Overlapping trails, mud zones, patrolling predator |
+| 3 | Silent Stalkers | Similar paw prints, slowly fading tracks |
+| 4 | Fading Memories | Tracks vanish fast, memorize the order |
+| 5 | Night Watch | Flashlight radius only |
+| 6 | Mist & Stalkers | Fog and two predators |
+| 7 | River Crossing | Stepping stones, trails resume on the far bank |
+| 8 | Storm Front | Wind gusts, rain erases middle prints |
+| 9 | Grand Census | Four trails before the timer ends |
+| 10 | Midnight Apex | Night, fog and predators across three trails |
