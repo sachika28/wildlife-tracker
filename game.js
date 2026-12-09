@@ -553,7 +553,8 @@ function updateHUD() {
   }
 }
 
-function showOverlay(html) {
+function showOverlay(html, wide = false) {
+  ui.card.classList.toggle('card-wide', wide);
   ui.card.innerHTML = html;
   ui.overlay.classList.remove('hidden');
 }
@@ -565,6 +566,7 @@ function renderMenu() {
   state.replay = null;
   ui.btnPause.textContent = 'Pause';
   ui.quizPanel.classList.add('hidden');
+  updateHUD();
   resizeCanvas();
   const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
     `<button class="diff-btn ${state.diff === k ? 'active' : ''}" data-diff="${k}">${d.label}</button>`
@@ -598,6 +600,7 @@ function renderLevelSelect() {
   state.replay = null;
   ui.btnPause.textContent = 'Pause';
   ui.quizPanel.classList.add('hidden');
+  updateHUD();
   resizeCanvas();
   const lvlBtns = LEVELS.map((lv, idx) =>
     `<button class="lvl-btn" data-lvl="${idx}"><strong>Lv ${lv.id}: ${lv.name}</strong><span>${lv.newMechanic}</span></button>`
@@ -609,7 +612,7 @@ function renderLevelSelect() {
     <div class="menu-actions">
       <button class="btn-sec" id="act-home">Back to Home</button>
     </div>
-  `);
+  `, true);
   ui.card.querySelectorAll('.lvl-btn').forEach(b => b.onclick = () => {
     state.score = 0;
     state.lives = DIFFS[state.diff].lives;
