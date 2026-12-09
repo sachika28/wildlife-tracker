@@ -3,11 +3,11 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 const ANIMALS = {
-  fox:  { name: 'Red Fox',   color: '#b85028', clue: '4 narrow toes, small pad, no claws' },
-  deer: { name: 'White-tail Deer', color: '#7d5a3c', clue: 'Split cloven hoof, pointed tips' },
-  bear: { name: 'Black Bear', color: '#3b332e', clue: 'Wide palm pad, 5 toes with claws' },
-  wolf: { name: 'Gray Wolf', color: '#5b6166', clue: '4 broad toes, heavy claw marks' },
-  lynx: { name: 'Bobcat / Lynx', color: '#8a7254', clue: '4 round toes, wide pad, retracted claws' }
+  fox:  { name: 'Red Fox',   color: '#b85028', clue: '4 narrow toes, small pad, no claws', fact: 'Red foxes use Earth\'s magnetic field to judge distance when pouncing on prey.' },
+  deer: { name: 'White-tail Deer', color: '#7d5a3c', clue: 'Split cloven hoof, pointed tips', fact: 'White-tailed deer can sprint up to 30 mph and leap over 8-foot fences.' },
+  bear: { name: 'Black Bear', color: '#3b332e', clue: 'Wide palm pad, 5 toes with claws', fact: 'Black bears have a sense of smell seven times stronger than a bloodhound.' },
+  wolf: { name: 'Gray Wolf', color: '#5b6166', clue: '4 broad toes, heavy claw marks', fact: 'Gray wolves can travel over 30 miles in a single day following pack scent trails.' },
+  lynx: { name: 'Bobcat / Lynx', color: '#8a7254', clue: '4 round toes, wide pad, retracted claws', fact: 'Lynxes keep their claws retracted while walking, leaving clean, clawless prints.' }
 };
 
 const DESTS = {
@@ -18,12 +18,12 @@ const DESTS = {
 };
 
 const DIFFS = {
-  easy:   { label: 'Easy',   lives: 4, timeMul: 1.35, predMul: 0.78, hitR: 20 },
+  easy:   { label: 'Easy',   lives: 5, timeMul: 1.35, predMul: 0.78, hitR: 20 },
   normal: { label: 'Normal', lives: 3, timeMul: 1.0,  predMul: 1.0,  hitR: 18 },
-  hard:   { label: 'Hard',   lives: 2, timeMul: 0.78, predMul: 1.25, hitR: 16 }
+  hard:   { label: 'Hard',   lives: 3, timeMul: 0.78, predMul: 1.25, hitR: 16 }
 };
 
-// Generic level configs: Levels 4-10 can be added simply by appending objects here.
+// Generic level configs: Levels 1-10
 const LEVELS = [
   {
     id: 1,
@@ -36,7 +36,7 @@ const LEVELS = [
     fadeTime: 0.35,
     hazards: [],
     timer: 85,
-    special: { highlightNext: true, winding: 0.25 },
+    special: { tutorial: true, highlightNext: true, winding: 0.25 },
     tips: [
       'Use WASD or Arrow Keys to walk onto the glowing print #1.',
       'Follow the prints strictly in order. Skipping a print costs a life!',
@@ -63,18 +63,119 @@ const LEVELS = [
     id: 3,
     name: 'Silent Stalkers',
     newMechanic: 'Similar paw prints & fading tracks',
-    desc: 'Three similar canines/felines leave winding trails whose prints fade after a few seconds.',
+    desc: 'Three similar canines/felines leave winding trails whose prints fade slowly over time.',
     trails: 3,
     animals: ['fox', 'wolf', 'lynx'],
-    trailLength: 10,
+    trailLength: 9,
     fadeTime: 0.24,
     hazards: [
-      { type: 'mud', count: 3, radius: 46, slow: 0.45 },
-      { type: 'predator', speed: 94, coneAngle: 0.75, coneRange: 145 },
-      { type: 'predator', speed: 82, coneAngle: 0.65, coneRange: 125 }
+      { type: 'mud', count: 2, radius: 46, slow: 0.45 },
+      { type: 'predator', speed: 92, coneAngle: 0.75, coneRange: 140 },
+      { type: 'predator', speed: 80, coneAngle: 0.65, coneRange: 125 }
     ],
     timer: 130,
-    special: { overlap: true, printLife: 6.5, winding: 0.85 }
+    special: { overlap: true, printLife: 7.5, winding: 0.8 }
+  },
+  {
+    id: 4,
+    name: 'Fading Memories',
+    newMechanic: 'Quick-fade trails: memorize the path order',
+    desc: 'Footprints vanish within a few seconds! Memorize the trail order before the prints disappear.',
+    trails: 2,
+    animals: ['fox', 'deer', 'bear', 'lynx'],
+    trailLength: 7,
+    fadeTime: 0.28,
+    hazards: [],
+    timer: 105,
+    special: { overlap: true, printLife: 2.8, fadeOutZero: true, winding: 0.55 }
+  },
+  {
+    id: 5,
+    name: 'Night Watch',
+    newMechanic: 'Night mode & flashlight radius',
+    desc: 'Darkness falls over the reserve. Prints are only visible inside your flashlight beam.',
+    trails: 2,
+    animals: ['fox', 'wolf', 'deer'],
+    trailLength: 7,
+    fadeTime: 0.25,
+    hazards: [],
+    timer: 115,
+    special: { night: 165, overlap: true, winding: 0.55 }
+  },
+  {
+    id: 6,
+    name: 'Mist & Stalkers',
+    newMechanic: 'Dense fog & two patrolling predators',
+    desc: 'Rolling mist clouds obscure the meadow while two predators patrol the trails.',
+    trails: 2,
+    animals: ['bear', 'wolf', 'lynx'],
+    trailLength: 8,
+    fadeTime: 0.24,
+    hazards: [
+      { type: 'predator', speed: 88, coneAngle: 0.72, coneRange: 138 },
+      { type: 'predator', speed: 82, coneAngle: 0.68, coneRange: 130 }
+    ],
+    timer: 120,
+    special: { fog: 0.72, overlap: true, winding: 0.6 }
+  },
+  {
+    id: 7,
+    name: 'River Crossing',
+    newMechanic: 'River & stepping stones',
+    desc: 'Cross the central river using the mossy stepping stones to follow tracks on the far bank.',
+    trails: 2,
+    animals: ['deer', 'bear', 'fox'],
+    trailLength: 8,
+    fadeTime: 0.26,
+    hazards: [],
+    timer: 115,
+    special: { river: true, overlap: true, winding: 0.45 }
+  },
+  {
+    id: 8,
+    name: 'Storm Front',
+    newMechanic: 'Wind gusts & rain-erased gaps',
+    desc: 'Telegraphed wind gusts push you off course, while rain washes out middle prints—infer the gap!',
+    trails: 2,
+    animals: ['fox', 'wolf', 'deer', 'lynx'],
+    trailLength: 8,
+    fadeTime: 0.25,
+    hazards: [
+      { type: 'wind', interval: 6.5, duration: 2.2, force: 90 }
+    ],
+    timer: 120,
+    special: { rainGap: true, overlap: true, winding: 0.45 }
+  },
+  {
+    id: 9,
+    name: 'Grand Census',
+    newMechanic: 'Four overlapping trails at once',
+    desc: 'Four distinct animals crossed paths! Track and classify all four trails before time runs out.',
+    trails: 4,
+    animals: ['fox', 'deer', 'bear', 'wolf'],
+    trailLength: 7,
+    fadeTime: 0.22,
+    hazards: [
+      { type: 'mud', count: 2, radius: 44, slow: 0.5 }
+    ],
+    timer: 165,
+    special: { overlap: true, winding: 0.65 }
+  },
+  {
+    id: 10,
+    name: 'Midnight Apex',
+    newMechanic: 'Final: Night + Fog + Predators',
+    desc: 'Navigate dark fog-choked woods with patrolling predators and classify three trails in a row!',
+    trails: 3,
+    animals: ['fox', 'wolf', 'lynx', 'bear'],
+    trailLength: 9,
+    fadeTime: 0.22,
+    hazards: [
+      { type: 'predator', speed: 92, coneAngle: 0.72, coneRange: 140 },
+      { type: 'predator', speed: 84, coneAngle: 0.68, coneRange: 130 }
+    ],
+    timer: 155,
+    special: { night: 170, fog: 0.6, overlap: true, winding: 0.75 }
   }
 ];
 
@@ -90,6 +191,7 @@ const ui = {
   tip: document.getElementById('tip-banner'),
   guideAnimals: document.getElementById('guide-animals'),
   guideDests: document.getElementById('guide-dests'),
+  quizPanel: document.getElementById('quiz-panel'),
   btnMute: document.getElementById('btn-mute'),
   btnPause: document.getElementById('btn-pause'),
   btnRestart: document.getElementById('btn-restart')
@@ -108,10 +210,12 @@ const state = {
   trails: [],
   activeTrail: 0,
   hazards: [],
+  stones: [],
   decor: [],
   particles: [],
   elapsed: 0,
   quiz: null,
+  replay: null,
   overReason: '',
   lastTime: 0
 };
@@ -222,21 +326,21 @@ function shuffle(arr) {
   return a;
 }
 
-function generateTrails(lv) {
+function generateTrails(lv, stones) {
   const animalPool = shuffle(lv.animals);
   const destPool = shuffle(Object.keys(DESTS));
   const trails = [];
   const allPoints = [];
+  const isRiver = !!lv.special?.river;
 
   for (let t = 0; t < lv.trails; t++) {
     const animal = animalPool[t % animalPool.length];
     const dest = destPool[t % destPool.length];
     const [dx, dy] = DESTS[dest].pos;
 
-    // Pick a start point well away from the destination
     let sx, sy;
     for (let tries = 0; tries < 30; tries++) {
-      sx = rand(90, W - 90);
+      sx = isRiver ? (dx > W / 2 ? rand(85, 285) : rand(475, W - 85)) : rand(90, W - 90);
       sy = rand(85, H - 85);
       if (dist(sx, sy, dx, dy) > 290 && Object.values(DESTS).every(d => dist(sx, sy, d.pos[0], d.pos[1]) > 85)) break;
     }
@@ -247,21 +351,42 @@ function generateTrails(lv) {
     const perpX = -Math.sin(ang), perpY = Math.cos(ang);
     const wind = (lv.special?.winding || 0.4) * 95 * (t % 2 ? 1 : -1);
     const phase = rand(0.8, 1.8);
+    const stone = isRiver ? stones.reduce((a, b) => Math.abs(b.y - (sy + ey) / 2) < Math.abs(a.y - (sy + ey) / 2) ? b : a) : null;
+    const midIdx = Math.floor(lv.trailLength / 2);
 
     const prints = [];
     for (let i = 0; i < lv.trailLength; i++) {
-      const f = i / (lv.trailLength - 1);
-      const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35);
-      let px = clamp(sx + (ex - sx) * f + perpX * wave, 48, W - 48);
-      let py = clamp(sy + (ey - sy) * f + perpY * wave, 48, H - 48);
-      // Avoid overlap with other prints' hitboxes
-      for (const op of allPoints) {
-        if (dist(px, py, op.x, op.y) < 36) {
-          px = clamp(px + perpX * 32, 48, W - 48);
-          py = clamp(py + perpY * 32, 48, H - 48);
+      let px, py;
+      if (isRiver && stone) {
+        if (i === midIdx) {
+          px = stone.x; py = stone.y;
+        } else if (i < midIdx) {
+          const f = i / midIdx;
+          const bx = stone.x + (sx < stone.x ? -52 : 52);
+          px = clamp(sx + (bx - sx) * f, 48, W - 48);
+          py = clamp(sy + (stone.y - sy) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? 1 : -1), 48, H - 48);
+        } else {
+          const f = (i - midIdx) / (lv.trailLength - 1 - midIdx);
+          const bx = stone.x + (ex > stone.x ? 52 : -52);
+          px = clamp(bx + (ex - bx) * f, 48, W - 48);
+          py = clamp(stone.y + (ey - stone.y) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? -1 : 1), 48, H - 48);
+        }
+      } else {
+        const f = i / (lv.trailLength - 1);
+        const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35);
+        px = clamp(sx + (ex - sx) * f + perpX * wave, 48, W - 48);
+        py = clamp(sy + (ey - sy) * f + perpY * wave, 48, H - 48);
+      }
+      if (!(isRiver && i === midIdx)) {
+        for (const op of allPoints) {
+          if (dist(px, py, op.x, op.y) < 36) {
+            px = clamp(px + perpX * 32, 48, W - 48);
+            py = clamp(py + perpY * 32, 48, H - 48);
+          }
         }
       }
-      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0 };
+      const erased = !!lv.special?.rainGap && (i === Math.floor(lv.trailLength * 0.4) || i === Math.floor(lv.trailLength * 0.4) + 1);
+      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0, erased };
       prints.push(p);
       allPoints.push(p);
     }
@@ -282,15 +407,20 @@ function buildLevel(idx) {
   state.timer = Math.round(lv.timer * df.timeMul);
   state.elapsed = 0;
   state.quiz = null;
+  state.replay = null;
+  ui.quizPanel.classList.add('hidden');
+  ui.quizPanel.innerHTML = '';
   state.activeTrail = 0;
   state.particles = [];
-  state.trails = generateTrails(lv);
+  state.stones = lv.special?.river ? [{ x: 380, y: 125, r: 27 }, { x: 380, y: 270, r: 27 }, { x: 380, y: 415, r: 27 }] : [];
+  state.trails = generateTrails(lv, state.stones);
   state.trails[0].startTime = 0;
 
   const p0 = state.trails[0].prints[0];
-  state.player = { x: clamp(p0.x - 42, 40, W - 40), y: clamp(p0.y, 40, H - 40), vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 };
+  let px = clamp(p0.x + (p0.x < W / 2 ? -42 : 42), 40, W - 40);
+  if (lv.special?.river && px > 330 && px < 430) px = p0.x < W / 2 ? 315 : 445;
+  state.player = { x: px, y: clamp(p0.y, 40, H - 40), vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 };
 
-  // Build generic hazards from config (telegraphed for 1.5s at level start)
   state.hazards = [];
   for (const h of lv.hazards) {
     if (h.type === 'mud') {
@@ -309,6 +439,11 @@ function buildLevel(idx) {
         type: 'predator', x: startPt[0], y: startPt[1], pts, target: 1,
         speed: h.speed * df.predMul, coneAngle: h.coneAngle, coneRange: h.coneRange,
         angle: 0, telegraph: 1.5, alertTimer: 0
+      });
+    } else if (h.type === 'wind') {
+      state.hazards.push({
+        type: 'wind', interval: h.interval, duration: h.duration, force: h.force,
+        cd: 2.5, telegraph: 0, active: 0, dirX: 1, dirY: 0
       });
     }
   }
@@ -363,6 +498,9 @@ function hideOverlay() { ui.overlay.classList.add('hidden'); }
 
 function renderMenu() {
   state.mode = 'MENU';
+  state.quiz = null;
+  state.replay = null;
+  ui.quizPanel.classList.add('hidden');
   const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
     `<button class="diff-btn ${state.diff === k ? 'active' : ''}" data-diff="${k}">${d.label}</button>`
   ).join('');
@@ -407,7 +545,8 @@ function startLevel(idx) {
 function openQuiz() {
   const lv = LEVELS[state.levelIdx];
   const tr = state.trails[state.activeTrail];
-  state.quiz = { animal: null, dest: null };
+  state.quiz = { animal: null, dest: null, retried: false, hint: '' };
+  state.replay = null;
   updateHUD();
 
   const renderQuiz = () => {
@@ -417,24 +556,38 @@ function openQuiz() {
     const dBtns = Object.keys(DESTS).map(k =>
       `<button class="choice-btn ${state.quiz.dest === k ? 'selected' : ''}" data-d="${k}">${DESTS[k].name}</button>`
     ).join('');
-    showOverlay(`
-      <h2>Field Identification</h2>
-      <p>Trail ${state.activeTrail + 1} reached its destination! Match the prints and landmark.</p>
-      <div class="quiz-label">1. Which animal made this trail?</div>
-      <div class="choice-grid">${aBtns}</div>
-      <div class="quiz-label">2. Where did the trail end?</div>
-      <div class="choice-grid">${dBtns}</div>
-      <button class="btn-primary" id="act-submit" ${state.quiz.animal && state.quiz.dest ? '' : 'disabled style="opacity:0.5"'}>Confirm Report</button>
-    `);
-    ui.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { state.quiz.animal = b.dataset.a; renderQuiz(); });
-    ui.card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { state.quiz.dest = b.dataset.d; renderQuiz(); });
+    const hintHtml = state.quiz.hint ? `<div class="quiz-hint">${state.quiz.hint}</div>` : '';
+    ui.quizPanel.innerHTML = `
+      ${hintHtml}
+      <div class="quiz-col">
+        <div class="quiz-label">1. Animal (Trail ${state.activeTrail + 1})</div>
+        <div class="choice-grid">${aBtns}</div>
+      </div>
+      <div class="quiz-col">
+        <div class="quiz-label">2. Destination</div>
+        <div class="choice-grid">${dBtns}</div>
+      </div>
+      <div class="quiz-actions">
+        <button class="btn-sec" id="act-replay">Replay trail</button>
+        <button class="btn-primary" id="act-submit" ${state.quiz.animal && state.quiz.dest ? '' : 'disabled style="opacity:0.5"'}>Confirm</button>
+      </div>
+    `;
+    ui.quizPanel.classList.remove('hidden');
+    ui.quizPanel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { state.quiz.animal = b.dataset.a; renderQuiz(); });
+    ui.quizPanel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { state.quiz.dest = b.dataset.d; renderQuiz(); });
+    document.getElementById('act-replay').onclick = () => {
+      state.replay = { idx: state.activeTrail, timer: 0, lastBeep: -1 };
+      beep(500, 0.08);
+    };
     document.getElementById('act-submit').onclick = () => {
       if (state.quiz.animal === tr.animal && state.quiz.dest === tr.dest) {
         beep(660, 0.1); setTimeout(() => beep(880, 0.15), 90);
-        state.score += 150 + lv.trailLength * 10;
+        const pts = 150 + lv.trailLength * 10;
+        state.score += state.quiz.retried ? Math.round(pts / 2) : pts;
         tr.done = true;
         state.quiz = null;
-        hideOverlay();
+        state.replay = null;
+        ui.quizPanel.classList.add('hidden');
         if (state.activeTrail + 1 < state.trails.length) {
           state.activeTrail++;
           if (!lv.special?.overlap) state.trails[state.activeTrail].startTime = state.elapsed;
@@ -443,11 +596,13 @@ function openQuiz() {
         } else {
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
+          const fact = ANIMALS[tr.animal].fact;
           if (state.levelIdx + 1 < LEVELS.length) {
             state.mode = 'LEVEL_DONE';
             showOverlay(`
               <h2>Level ${lv.id} Complete!</h2>
               <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Total Score: <b>${state.score}</b></p>
+              <p style="font-size:13px;background:#eadfc9;padding:8px;border-radius:6px"><b>Wildlife Fact:</b> ${fact}</p>
               <button class="btn-primary" id="act-next">Next Level</button>
             `);
             document.getElementById('act-next').onclick = () => startLevel(state.levelIdx + 1);
@@ -455,13 +610,21 @@ function openQuiz() {
             state.mode = 'WIN';
             showOverlay(`
               <h2>Expedition Complete!</h2>
-              <p>All wildlife trails tracked and identified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
+              <p>All 10 wildlife levels tracked and classified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
+              <p style="font-size:13px;background:#eadfc9;padding:8px;border-radius:6px"><b>Wildlife Fact:</b> ${fact}</p>
               <p style="font-size:18px;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
               <button class="btn-primary" id="act-again">Play Again</button>
             `);
             document.getElementById('act-again').onclick = renderMenu;
           }
         }
+      } else if (lv.special?.tutorial) {
+        state.quiz.retried = true;
+        const aHint = state.quiz.animal !== tr.animal ? `Look for: ${ANIMALS[tr.animal].clue}.` : '';
+        const dHint = state.quiz.dest !== tr.dest ? `Follow the pulsing final print to the nearby ${DESTS[tr.dest].name}.` : '';
+        state.quiz.hint = `Hint (retry for half points): ${[aHint, dHint].filter(Boolean).join(' ')}`;
+        beep(260, 0.14, 'triangle');
+        renderQuiz();
       } else {
         damagePlayer('Wrong identification! Check the Field Guide and landmark.');
         if (state.mode === 'PLAYING') renderQuiz();
@@ -478,6 +641,8 @@ function damagePlayer(reason) {
   spawnParticles(state.player.x, state.player.y, '#e04f3e', 14);
   if (state.lives <= 0) {
     state.quiz = null;
+    state.replay = null;
+    ui.quizPanel.classList.add('hidden');
     state.mode = 'OVER';
     state.overReason = reason;
     showOverlay(`
@@ -514,7 +679,19 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     return p.life > 0;
   });
-  if (state.quiz) return;
+  if (state.quiz) {
+    if (state.replay) {
+      state.replay.timer += dt;
+      const rTr = state.trails[state.replay.idx];
+      const stepIdx = Math.floor(state.replay.timer / 0.24);
+      if (stepIdx > state.replay.lastBeep && stepIdx < rTr.prints.length) {
+        state.replay.lastBeep = stepIdx;
+        beep(420 + stepIdx * 35, 0.06);
+      }
+      if (state.replay.timer > rTr.prints.length * 0.24 + 0.6) state.replay = null;
+    }
+    return;
+  }
 
   state.elapsed += dt;
   state.timer -= dt;
@@ -524,27 +701,58 @@ function update(dt) {
     return;
   }
 
-  // Player movement & mud slowdown
+  // Player movement, mud slowdown & wind push
   let mx = (state.keys['ArrowRight'] || state.keys['KeyD'] ? 1 : 0) - (state.keys['ArrowLeft'] || state.keys['KeyA'] ? 1 : 0);
   let my = (state.keys['ArrowDown'] || state.keys['KeyS'] ? 1 : 0) - (state.keys['ArrowUp'] || state.keys['KeyW'] ? 1 : 0);
   let speed = 178;
+  let pushX = 0, pushY = 0;
   for (const h of state.hazards) {
     if (h.type === 'mud' && h.telegraph <= 0 && dist(state.player.x, state.player.y, h.x, h.y) < h.r) {
       speed *= h.slow;
       if ((mx || my) && Math.random() < 0.25) spawnParticles(state.player.x, state.player.y + 8, '#5a3d24', 1);
+    } else if (h.type === 'wind' && h.active > 0) {
+      pushX += h.dirX * h.force;
+      pushY += h.dirY * h.force;
     }
   }
+  const canWalk = (x, y) => {
+    if (!lv.special?.river || x < 342 || x > 418) return true;
+    return state.stones.some(s => dist(x, y, s.x, s.y) <= s.r + 5);
+  };
+  let vx = pushX, vy = pushY;
   if (mx || my) {
     const len = Math.hypot(mx, my);
-    state.player.x = clamp(state.player.x + (mx / len) * speed * dt, 24, W - 24);
-    state.player.y = clamp(state.player.y + (my / len) * speed * dt, 24, H - 24);
+    vx += (mx / len) * speed;
+    vy += (my / len) * speed;
     state.player.angle = Math.atan2(my, mx);
     state.player.walk += dt * 11;
   }
+  const nx = clamp(state.player.x + vx * dt, 24, W - 24);
+  const ny = clamp(state.player.y + vy * dt, 24, H - 24);
+  if (canWalk(nx, state.player.y)) state.player.x = nx;
+  if (canWalk(state.player.x, ny)) state.player.y = ny;
   if (state.player.invuln > 0) state.player.invuln -= dt;
 
   // Hazards update (every hazard telegraphs for 1.5s before acting)
   for (const h of state.hazards) {
+    if (h.type === 'wind') {
+      if (h.active > 0) {
+        h.active -= dt;
+        if (Math.random() < 0.45) state.particles.push({ x: h.dirX > 0 ? 10 : W - 10, y: rand(30, H - 30), vx: h.dirX * 360, vy: h.dirY * 140, life: 0.9, max: 0.9, color: '#d7ecf5', r: 2 });
+      } else if (h.telegraph > 0) {
+        h.telegraph -= dt;
+        if (h.telegraph <= 0) { h.active = h.duration; beep(320, 0.2, 'triangle', 0.07); }
+      } else {
+        h.cd -= dt;
+        if (h.cd <= 0) {
+          const a = rand(-0.4, 0.4) + (Math.random() < 0.5 ? 0 : Math.PI);
+          h.dirX = Math.cos(a); h.dirY = Math.sin(a);
+          h.telegraph = 1.5; h.cd = h.interval;
+          beep(680, 0.08, 'triangle');
+        }
+      }
+      continue;
+    }
     if (h.telegraph > 0) { h.telegraph -= dt; continue; }
     if (h.type === 'predator') {
       const [tx, ty] = h.pts[h.target];
@@ -554,7 +762,6 @@ function update(dt) {
       h.y += Math.sin(ang) * h.speed * dt;
       if (dist(h.x, h.y, tx, ty) < 8) h.target = (h.target + 1) % h.pts.length;
 
-      // Check if player is inside vision cone
       const d = dist(h.x, h.y, state.player.x, state.player.y);
       const aToP = Math.atan2(state.player.y - h.y, state.player.x - h.x);
       const diffA = Math.abs(Math.atan2(Math.sin(aToP - h.angle), Math.cos(aToP - h.angle)));
@@ -576,11 +783,13 @@ function update(dt) {
   let steppedCorrectThisFrame = false;
   const activeTr = state.trails[state.activeTrail];
   if (activeTr && !activeTr.done) {
+    while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
     const p = activeTr.prints[activeTr.nextIdx];
     const tElapsed = state.elapsed - activeTr.startTime;
     if (p && !p.stepped && tElapsed >= p.appearAt && dist(state.player.x, state.player.y, p.x, p.y) < df.hitR) {
       p.stepped = true;
       activeTr.nextIdx++;
+      while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
       state.score += 20;
       steppedCorrectThisFrame = true;
       beep(440 + activeTr.nextIdx * 35, 0.08);
@@ -594,7 +803,7 @@ function update(dt) {
     const tElapsed = state.elapsed - trail.startTime;
     trail.prints.forEach((p, pIdx) => {
       if (p.hitCd > 0) p.hitCd -= dt;
-      if (tElapsed < p.appearAt) return;
+      if (tElapsed < p.appearAt || p.erased) return;
       if (tIdx === state.activeTrail && lv.special?.printLife && !p.stepped && pIdx >= trail.nextIdx) {
         p.fadeTimer += dt;
       }
@@ -634,12 +843,32 @@ function drawDestination(key, d) {
 }
 
 function draw() {
+  const lv = LEVELS[state.levelIdx];
+  const pl = state.player;
+  const nightR = lv.special?.night;
+
   // Meadow ground
   ctx.fillStyle = '#4c7342';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#43673a';
   for (let i = 0; i < 6; i++) {
     ctx.beginPath(); ctx.ellipse(110 + i * 115, 260 + (i % 2 ? 75 : -65), 85, 50, 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // River & stepping stones
+  if (lv.special?.river) {
+    ctx.fillStyle = '#2d76ad';
+    ctx.fillRect(342, 0, 76, H);
+    ctx.strokeStyle = '#6eb4e3'; ctx.lineWidth = 2;
+    for (let y = 20; y < H; y += 55) {
+      const off = Math.sin(state.elapsed * 2 + y) * 6;
+      ctx.beginPath(); ctx.moveTo(362 + off, y); ctx.lineTo(362 + off, y + 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(398 - off, y + 18); ctx.lineTo(398 - off, y + 38); ctx.stroke();
+    }
+    for (const s of state.stones) {
+      ctx.fillStyle = '#7e877e'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9aa396'; ctx.beginPath(); ctx.arc(s.x - 3, s.y - 3, s.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // Mud hazards
@@ -664,28 +893,43 @@ function draw() {
   Object.entries(DESTS).forEach(([k, d]) => drawDestination(k, d));
 
   // Trails
-  const lv = LEVELS[state.levelIdx];
   state.trails.forEach((tr, tIdx) => {
     if (tr.done || (!lv.special?.overlap && tIdx !== state.activeTrail)) return;
     const tElapsed = state.elapsed - tr.startTime;
     const isActive = tIdx === state.activeTrail;
+    const showFullQuiz = !!state.quiz && isActive;
 
     tr.prints.forEach((p, pIdx) => {
-      if (tElapsed < p.appearAt) return;
-      const fadeIn = clamp((tElapsed - p.appearAt) / 0.35, 0, 1);
-      let alpha = p.stepped ? 0.25 : fadeIn;
-      if (lv.special?.printLife && !p.stepped && pIdx >= tr.nextIdx) {
-        alpha *= Math.max(0.08, 1 - p.fadeTimer / lv.special.printLife);
+      if (!showFullQuiz && tElapsed < p.appearAt) return;
+      if (nightR && !showFullQuiz && dist(pl.x, pl.y, p.x, p.y) > nightR) return;
+      if (p.erased) {
+        ctx.strokeStyle = 'rgba(130, 185, 220, 0.45)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 11, 7, 0.2, 0, Math.PI * 2); ctx.stroke();
+        return;
       }
-      const isNext = isActive && pIdx === tr.nextIdx;
-      const pulse = isNext ? 1 + Math.sin(state.elapsed * 6) * 0.14 : 1;
-      const glow = isNext && (lv.special?.highlightNext || pIdx === 0) ? '#ffe066' : null;
+
+      const fadeIn = clamp((tElapsed - p.appearAt) / 0.35, 0, 1);
+      let alpha = showFullQuiz ? 0.92 : p.stepped ? 0.25 : fadeIn;
+      if (!showFullQuiz && lv.special?.printLife && !p.stepped && pIdx >= tr.nextIdx) {
+        const minA = lv.special?.fadeOutZero ? (pIdx === 0 && tr.nextIdx === 0 ? 0.85 : 0.02) : 0.08;
+        alpha *= Math.max(minA, 1 - p.fadeTimer / lv.special.printLife);
+      }
+      if (state.replay && isActive) {
+        const rStep = state.replay.timer / 0.24;
+        alpha = pIdx <= rStep ? 1 : 0.2;
+      }
+
+      const isLastQuiz = showFullQuiz && pIdx === tr.prints.length - 1;
+      const isReplayHead = state.replay && isActive && Math.floor(state.replay.timer / 0.24) === pIdx;
+      const isNext = !showFullQuiz && isActive && pIdx === tr.nextIdx;
+      const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.18 : 1;
+      const glow = (isLastQuiz || isReplayHead || (isNext && (lv.special?.highlightNext || pIdx === 0))) ? '#ffe066' : null;
       if (glow) {
-        ctx.strokeStyle = 'rgba(255, 224, 102, 0.75)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 16 * pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 17 * pulse, 0, Math.PI * 2); ctx.stroke();
       }
       drawPrintShape(ctx, tr.animal, p.x, p.y, p.angle, alpha, pulse * 1.15, glow);
-      if (isActive && pIdx === 0 && !p.stepped) {
+      if (!showFullQuiz && isActive && pIdx === 0 && !p.stepped) {
         ctx.fillStyle = '#ffe066'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('START', p.x, p.y - 19);
       }
@@ -712,7 +956,6 @@ function draw() {
   }
 
   // Player Ranger
-  const pl = state.player;
   if (pl.invuln <= 0 || Math.floor(pl.invuln * 12) % 2 === 0) {
     ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle);
     const bob = Math.sin(pl.walk) * 2;
@@ -736,6 +979,65 @@ function draw() {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
+
+  // Rain visuals
+  if (lv.special?.rainGap) {
+    ctx.strokeStyle = 'rgba(175, 220, 245, 0.28)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 38; i++) {
+      const rx = ((i * 97 + state.elapsed * 130) % W);
+      const ry = ((i * 53 + state.elapsed * 320) % H);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 14); ctx.stroke();
+    }
+  }
+
+  // Fog overlay
+  if (lv.special?.fog) {
+    const fogAlpha = state.quiz ? 0.18 : lv.special.fog;
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+      const fx = ((i * 190 + state.elapsed * (12 + i * 3)) % (W + 220)) - 110;
+      const fy = 80 + i * 95;
+      ctx.fillStyle = `rgba(215, 225, 220, ${fogAlpha * 0.48})`;
+      ctx.beginPath(); ctx.ellipse(fx, fy, 175, 65, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(205, 218, 212, ${fogAlpha * 0.35})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // Night flashlight overlay
+  if (nightR) {
+    const dim = state.quiz ? 0.28 : 0.94;
+    const rad = state.quiz ? W : nightR;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H);
+    ctx.arc(pl.x, pl.y, rad, 0, Math.PI * 2, true);
+    ctx.fillStyle = `rgba(6, 10, 14, ${dim})`;
+    ctx.fill('evenodd');
+    if (!state.quiz) {
+      const grad = ctx.createRadialGradient(pl.x, pl.y, rad * 0.45, pl.x, pl.y, rad);
+      grad.addColorStop(0, 'rgba(6, 10, 14, 0)');
+      grad.addColorStop(1, 'rgba(6, 10, 14, 0.94)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, rad, 0, Math.PI * 2); ctx.fill();
+      const tr = state.trails[state.activeTrail];
+      if (tr && tr.nextIdx === 0 && dist(pl.x, pl.y, tr.prints[0].x, tr.prints[0].y) > rad) {
+        const a = Math.atan2(tr.prints[0].y - pl.y, tr.prints[0].x - pl.x);
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath(); ctx.arc(pl.x + Math.cos(a) * (rad - 10), pl.y + Math.sin(a) * (rad - 10), 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Wind telegraph banner
+  for (const h of state.hazards) {
+    if (h.type === 'wind' && h.telegraph > 0) {
+      drawTelegraph(W / 2, 42, h.telegraph);
+      ctx.fillStyle = '#ffe066'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`WIND GUST ${h.dirX > 0 ? '→' : '←'}`, W / 2, 74);
+    }
+  }
 }
 
 function drawTelegraph(x, y, rem, col = '#ffbe3d') {

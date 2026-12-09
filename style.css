@@ -271,3 +271,21 @@ canvas#game {
   #guide-animals { flex-direction: row; flex-wrap: wrap; }
   .guide-item { flex: 1 1 200px; }
 }
+
+.quiz-panel {
+  background: var(--parchment);
+  color: var(--ink);
+  border-top: 3px solid #6b5335;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.quiz-col { display: flex; flex-direction: column; gap: 4px; }
+.quiz-col .choice-grid { margin: 2px 0; justify-content: flex-start; }
+.quiz-col .quiz-label { margin-top: 0; text-align: left; }
+.quiz-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quiz-hint { width: 100%; font-size: 12px; font-weight: 700; color: #9b3a1d; background: #f8dfb8; border: 1px solid #d9822b; border-radius: 5px; padding: 5px 9px; }
+.btn-sec { background: #cbb894; color: var(--ink); font-weight: 700; padding: 8px 12px; font-size: 13px; }
