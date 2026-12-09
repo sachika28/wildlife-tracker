@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wildlife Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-left">
+        <span class="brand">WILDLIFE TRACKER</span>
+        <span class="pill" id="hud-level">Lv 1/3</span>
+        <span class="pill" id="hud-trail">Trail 1/1</span>
+        <span class="pill" id="hud-lives">♥♥♥</span>
+        <span class="pill" id="hud-score">Score: 0</span>
+        <span class="pill" id="hud-timer">Time: 90s</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-mute" class="btn-sm" title="Mute (M)">🔊</button>
+        <button id="btn-pause" class="btn-sm" title="Pause (P)">Pause</button>
+        <button id="btn-restart" class="btn-sm btn-warn">Restart</button>
+      </div>
+    </header>
+
+    <div id="objective-bar">
+      <span id="objective-text">Follow the trail to identify the animal and its destination.</span>
+    </div>
+
+    <main id="workspace">
+      <div id="stage-wrap">
+        <canvas id="game" width="760" height="540"></canvas>
+
+        <div id="overlay" class="overlay hidden">
+          <div id="overlay-card" class="card"></div>
+        </div>
+
+        <div id="tip-banner" class="tip-banner hidden"></div>
+      </div>
+
+      <aside id="field-guide">
+        <h2>Field Guide</h2>
+        <p class="guide-sub">Match ground prints to identify the animal.</p>
+        <div id="guide-animals"></div>
+        <h3>Destinations</h3>
+        <div id="guide-dests"></div>
+      </aside>
+    </main>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

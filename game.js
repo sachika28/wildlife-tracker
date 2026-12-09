@@ -1,0 +1,777 @@
+const W = 760, H = 540;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const ANIMALS = {
+  fox:  { name: 'Red Fox',   color: '#b85028', clue: '4 narrow toes, small pad, no claws' },
+  deer: { name: 'White-tail Deer', color: '#7d5a3c', clue: 'Split cloven hoof, pointed tips' },
+  bear: { name: 'Black Bear', color: '#3b332e', clue: 'Wide palm pad, 5 toes with claws' },
+  wolf: { name: 'Gray Wolf', color: '#5b6166', clue: '4 broad toes, heavy claw marks' },
+  lynx: { name: 'Bobcat / Lynx', color: '#8a7254', clue: '4 round toes, wide pad, retracted claws' }
+};
+
+const DESTS = {
+  water:   { name: 'Water Hole',     color: '#3c8dc4', pos: [120, 105] },
+  den:     { name: 'Den',            color: '#7a5c43', pos: [640, 105] },
+  feeding: { name: 'Feeding Ground', color: '#5c943e', pos: [125, 435] },
+  nest:    { name: 'Nest',           color: '#b58938', pos: [635, 435] }
+};
+
+const DIFFS = {
+  easy:   { label: 'Easy',   lives: 4, timeMul: 1.35, predMul: 0.78, hitR: 20 },
+  normal: { label: 'Normal', lives: 3, timeMul: 1.0,  predMul: 1.0,  hitR: 18 },
+  hard:   { label: 'Hard',   lives: 2, timeMul: 0.78, predMul: 1.25, hitR: 16 }
+};
+
+// Generic level configs: Levels 4-10 can be added simply by appending objects here.
+const LEVELS = [
+  {
+    id: 1,
+    name: 'Meadow Basics',
+    newMechanic: 'Tutorial: Follow sequential footprints',
+    desc: 'Step on each print in order without skipping. Identify the animal and destination at the end.',
+    trails: 1,
+    animals: ['fox', 'deer', 'bear'],
+    trailLength: 6,
+    fadeTime: 0.35,
+    hazards: [],
+    timer: 85,
+    special: { highlightNext: true, winding: 0.25 },
+    tips: [
+      'Use WASD or Arrow Keys to walk onto the glowing print #1.',
+      'Follow the prints strictly in order. Skipping a print costs a life!',
+      'Compare the print shape to the Field Guide before you reach the end.'
+    ]
+  },
+  {
+    id: 2,
+    name: 'Crossing Paths',
+    newMechanic: 'Overlapping trails, Mud zones & Patrolling Predator',
+    desc: 'Two trails cross on the map! Stay on your active trail, avoid mud slowdowns, and stay out of the predator cone.',
+    trails: 2,
+    animals: ['deer', 'bear', 'fox'],
+    trailLength: 8,
+    fadeTime: 0.28,
+    hazards: [
+      { type: 'mud', count: 2, radius: 48, slow: 0.45 },
+      { type: 'predator', speed: 78, coneAngle: 0.7, coneRange: 135 }
+    ],
+    timer: 105,
+    special: { overlap: true, highlightNext: false, winding: 0.5 }
+  },
+  {
+    id: 3,
+    name: 'Silent Stalkers',
+    newMechanic: 'Similar paw prints & fading tracks',
+    desc: 'Three similar canines/felines leave winding trails whose prints fade after a few seconds.',
+    trails: 3,
+    animals: ['fox', 'wolf', 'lynx'],
+    trailLength: 10,
+    fadeTime: 0.24,
+    hazards: [
+      { type: 'mud', count: 3, radius: 46, slow: 0.45 },
+      { type: 'predator', speed: 94, coneAngle: 0.75, coneRange: 145 },
+      { type: 'predator', speed: 82, coneAngle: 0.65, coneRange: 125 }
+    ],
+    timer: 130,
+    special: { overlap: true, printLife: 6.5, winding: 0.85 }
+  }
+];
+
+const ui = {
+  level: document.getElementById('hud-level'),
+  trail: document.getElementById('hud-trail'),
+  lives: document.getElementById('hud-lives'),
+  score: document.getElementById('hud-score'),
+  timer: document.getElementById('hud-timer'),
+  obj: document.getElementById('objective-text'),
+  overlay: document.getElementById('overlay'),
+  card: document.getElementById('overlay-card'),
+  tip: document.getElementById('tip-banner'),
+  guideAnimals: document.getElementById('guide-animals'),
+  guideDests: document.getElementById('guide-dests'),
+  btnMute: document.getElementById('btn-mute'),
+  btnPause: document.getElementById('btn-pause'),
+  btnRestart: document.getElementById('btn-restart')
+};
+
+const state = {
+  mode: 'MENU', // MENU, INTRO, PLAYING, PAUSED, LEVEL_DONE, WIN, OVER
+  diff: 'normal',
+  levelIdx: 0,
+  score: 0,
+  lives: 3,
+  timer: 0,
+  muted: false,
+  keys: {},
+  player: { x: 380, y: 270, vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 },
+  trails: [],
+  activeTrail: 0,
+  hazards: [],
+  decor: [],
+  particles: [],
+  elapsed: 0,
+  quiz: null,
+  overReason: '',
+  lastTime: 0
+};
+
+let audioCtx = null;
+function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
+  if (state.muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function rand(lo, hi) { return lo + Math.random() * (hi - lo); }
+
+function spawnParticles(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(30, 110);
+    state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, color, r: rand(2, 4.5) });
+  }
+}
+
+function drawPrintShape(c, id, x, y, angle, alpha = 1, scale = 1, glow = null) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle + Math.PI / 2);
+  c.scale(scale, scale);
+  c.globalAlpha = alpha;
+  if (glow) { c.shadowColor = glow; c.shadowBlur = 10; }
+  c.fillStyle = ANIMALS[id].color;
+  c.strokeStyle = '#1f1710';
+  c.lineWidth = 1;
+
+  const oval = (ox, oy, rx, ry, rot = 0) => {
+    c.save(); c.translate(ox, oy); c.rotate(rot);
+    c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  };
+
+  if (id === 'fox') {
+    oval(0, 3, 3.6, 3.2);
+    [[-4.5, -3.5, -0.25], [-1.6, -6.5, -0.08], [1.6, -6.5, 0.08], [4.5, -3.5, 0.25]].forEach(([tx, ty, r]) => oval(tx, ty, 1.7, 2.7, r));
+  } else if (id === 'wolf') {
+    oval(0, 4, 5.2, 4.5);
+    [[-6.2, -3.5, -0.3], [-2.2, -7.2, -0.1], [2.2, -7.2, 0.1], [6.2, -3.5, 0.3]].forEach(([tx, ty, r]) => {
+      oval(tx, ty, 2.3, 3.4, r);
+      c.beginPath(); c.moveTo(tx, ty - 3.2); c.lineTo(tx + Math.sin(r) * 2.5, ty - 6.2); c.stroke();
+    });
+  } else if (id === 'lynx') {
+    oval(0, 3.5, 5.4, 4.2);
+    [[-6, -2.5, -0.35], [-2.3, -6.2, -0.12], [2.3, -6.2, 0.12], [6, -2.5, 0.35]].forEach(([tx, ty, r]) => oval(tx, ty, 2.5, 2.9, r));
+  } else if (id === 'deer') {
+    [-2.7, 2.7].forEach((sx, i) => {
+      c.save(); c.translate(sx, 0); c.rotate(i ? -0.18 : 0.18);
+      c.beginPath(); c.moveTo(0, -8); c.quadraticCurveTo(3.5, 0, 1.8, 7); c.quadraticCurveTo(-1.5, 7, -1.5, 1); c.closePath(); c.fill();
+      c.restore();
+    });
+  } else if (id === 'bear') {
+    oval(0, 4, 7.2, 4.8);
+    [-6.8, -3.4, 0, 3.4, 6.8].forEach((tx, i) => {
+      const ty = -4.5 - (i === 2 ? 2 : i === 1 || i === 3 ? 1 : -1);
+      oval(tx, ty, 1.8, 2.4);
+      c.beginPath(); c.moveTo(tx, ty - 2.4); c.lineTo(tx, ty - 4.8); c.stroke();
+    });
+  }
+  c.restore();
+}
+
+function buildFieldGuide(level) {
+  ui.guideAnimals.innerHTML = '';
+  level.animals.forEach(id => {
+    const row = document.createElement('div');
+    row.className = 'guide-item';
+    const mc = document.createElement('canvas');
+    mc.width = 46; mc.height = 46;
+    drawPrintShape(mc.getContext('2d'), id, 23, 24, -Math.PI / 2, 1, 1.65);
+    const info = document.createElement('div');
+    info.className = 'guide-info';
+    info.innerHTML = `<strong>${ANIMALS[id].name}</strong><span>${ANIMALS[id].clue}</span>`;
+    row.append(mc, info);
+    ui.guideAnimals.appendChild(row);
+  });
+
+  if (!ui.guideDests.children.length) {
+    Object.entries(DESTS).forEach(([k, d]) => {
+      const chip = document.createElement('div');
+      chip.className = 'dest-chip';
+      chip.innerHTML = `<span style="width:11px;height:11px;border-radius:50%;background:${d.color};display:inline-block"></span>${d.name}`;
+      ui.guideDests.appendChild(chip);
+    });
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateTrails(lv) {
+  const animalPool = shuffle(lv.animals);
+  const destPool = shuffle(Object.keys(DESTS));
+  const trails = [];
+  const allPoints = [];
+
+  for (let t = 0; t < lv.trails; t++) {
+    const animal = animalPool[t % animalPool.length];
+    const dest = destPool[t % destPool.length];
+    const [dx, dy] = DESTS[dest].pos;
+
+    // Pick a start point well away from the destination
+    let sx, sy;
+    for (let tries = 0; tries < 30; tries++) {
+      sx = rand(90, W - 90);
+      sy = rand(85, H - 85);
+      if (dist(sx, sy, dx, dy) > 290 && Object.values(DESTS).every(d => dist(sx, sy, d.pos[0], d.pos[1]) > 85)) break;
+    }
+
+    const ang = Math.atan2(dy - sy, dx - sx);
+    const ex = dx - Math.cos(ang) * 46;
+    const ey = dy - Math.sin(ang) * 46;
+    const perpX = -Math.sin(ang), perpY = Math.cos(ang);
+    const wind = (lv.special?.winding || 0.4) * 95 * (t % 2 ? 1 : -1);
+    const phase = rand(0.8, 1.8);
+
+    const prints = [];
+    for (let i = 0; i < lv.trailLength; i++) {
+      const f = i / (lv.trailLength - 1);
+      const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35);
+      let px = clamp(sx + (ex - sx) * f + perpX * wave, 48, W - 48);
+      let py = clamp(sy + (ey - sy) * f + perpY * wave, 48, H - 48);
+      // Avoid overlap with other prints' hitboxes
+      for (const op of allPoints) {
+        if (dist(px, py, op.x, op.y) < 36) {
+          px = clamp(px + perpX * 32, 48, W - 48);
+          py = clamp(py + perpY * 32, 48, H - 48);
+        }
+      }
+      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0 };
+      prints.push(p);
+      allPoints.push(p);
+    }
+    for (let i = 0; i < prints.length; i++) {
+      const next = prints[Math.min(i + 1, prints.length - 1)];
+      const prev = prints[Math.max(i - 1, 0)];
+      prints[i].angle = Math.atan2(next.y - prev.y, next.x - prev.x);
+    }
+    trails.push({ animal, dest, prints, nextIdx: 0, done: false, startTime: 0 });
+  }
+  return trails;
+}
+
+function buildLevel(idx) {
+  const lv = LEVELS[idx];
+  const df = DIFFS[state.diff];
+  state.levelIdx = idx;
+  state.timer = Math.round(lv.timer * df.timeMul);
+  state.elapsed = 0;
+  state.quiz = null;
+  state.activeTrail = 0;
+  state.particles = [];
+  state.trails = generateTrails(lv);
+  state.trails[0].startTime = 0;
+
+  const p0 = state.trails[0].prints[0];
+  state.player = { x: clamp(p0.x - 42, 40, W - 40), y: clamp(p0.y, 40, H - 40), vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 };
+
+  // Build generic hazards from config (telegraphed for 1.5s at level start)
+  state.hazards = [];
+  for (const h of lv.hazards) {
+    if (h.type === 'mud') {
+      for (let i = 0; i < h.count; i++) {
+        let mx, my;
+        for (let k = 0; k < 25; k++) {
+          mx = rand(120, W - 120); my = rand(100, H - 100);
+          if (dist(mx, my, state.player.x, state.player.y) > 95 && dist(mx, my, p0.x, p0.y) > 70) break;
+        }
+        state.hazards.push({ type: 'mud', x: mx, y: my, r: h.radius, slow: h.slow, telegraph: 1.5 });
+      }
+    } else if (h.type === 'predator') {
+      const pts = [[rand(180, 320), rand(130, 230)], [rand(440, 580), rand(130, 230)], [rand(440, 580), rand(310, 420)], [rand(180, 320), rand(310, 420)]];
+      const startPt = pts.find(pt => dist(pt[0], pt[1], state.player.x, state.player.y) > 170) || pts[2];
+      state.hazards.push({
+        type: 'predator', x: startPt[0], y: startPt[1], pts, target: 1,
+        speed: h.speed * df.predMul, coneAngle: h.coneAngle, coneRange: h.coneRange,
+        angle: 0, telegraph: 1.5, alertTimer: 0
+      });
+    }
+  }
+
+  // Procedural background decor (grass tufts, rocks, border trees)
+  state.decor = [];
+  for (let i = 0; i < 65; i++) state.decor.push({ kind: 'tuft', x: rand(25, W - 25), y: rand(25, H - 25), s: rand(0.7, 1.3) });
+  for (let i = 0; i < 16; i++) {
+    const edge = i % 4;
+    const x = edge === 0 ? rand(15, W - 15) : edge === 1 ? rand(15, W - 15) : edge === 2 ? rand(10, 35) : rand(W - 35, W - 10);
+    const y = edge === 0 ? rand(10, 32) : edge === 1 ? rand(H - 32, H - 10) : rand(30, H - 30);
+    state.decor.push({ kind: 'tree', x, y, r: rand(14, 21) });
+  }
+
+  buildFieldGuide(lv);
+  updateHUD();
+}
+
+function updateHUD() {
+  const lv = LEVELS[state.levelIdx];
+  const tr = state.trails[state.activeTrail];
+  ui.level.textContent = `Lv ${lv.id}/${LEVELS.length}`;
+  ui.trail.textContent = `Trail ${state.activeTrail + 1}/${lv.trails}`;
+  ui.lives.textContent = '♥'.repeat(Math.max(0, state.lives)) || '—';
+  ui.score.textContent = `Score: ${state.score}`;
+  ui.timer.textContent = `Time: ${Math.ceil(state.timer)}s`;
+  ui.timer.classList.toggle('low', state.timer <= 15);
+
+  if (tr) {
+    const step = Math.min(tr.nextIdx + 1, tr.prints.length);
+    const label = lv.trails > 1 ? `Trail ${state.activeTrail + 1}` : 'the trail';
+    ui.obj.textContent = state.quiz
+      ? `Trail complete! Identify the animal and destination.`
+      : `Follow ${label}: print ${step} of ${tr.prints.length}`;
+  }
+
+  // Tutorial tips driven generically by level.tips
+  if (state.mode === 'PLAYING' && lv.tips && !state.quiz && tr) {
+    const tipIdx = tr.nextIdx === 0 ? 0 : tr.nextIdx < tr.prints.length - 1 ? 1 : 2;
+    ui.tip.textContent = lv.tips[Math.min(tipIdx, lv.tips.length - 1)];
+    ui.tip.classList.remove('hidden');
+  } else {
+    ui.tip.classList.add('hidden');
+  }
+}
+
+function showOverlay(html) {
+  ui.card.innerHTML = html;
+  ui.overlay.classList.remove('hidden');
+}
+function hideOverlay() { ui.overlay.classList.add('hidden'); }
+
+function renderMenu() {
+  state.mode = 'MENU';
+  const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
+    `<button class="diff-btn ${state.diff === k ? 'active' : ''}" data-diff="${k}">${d.label}</button>`
+  ).join('');
+  showOverlay(`
+    <h1>Wildlife Tracker</h1>
+    <p>Follow sequential animal tracks across the reserve, dodge hazards, and identify each creature and its destination using your Field Guide.</p>
+    <div class="quiz-label">Difficulty</div>
+    <div class="diff-row">${diffBtns}</div>
+    <p style="font-size:12px;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
+    <button class="btn-primary" id="act-start">Start Expedition</button>
+  `);
+  ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
+    state.diff = b.dataset.diff;
+    renderMenu();
+  });
+  document.getElementById('act-start').onclick = () => {
+    state.score = 0;
+    state.lives = DIFFS[state.diff].lives;
+    startLevel(0);
+  };
+}
+
+function startLevel(idx) {
+  buildLevel(idx);
+  const lv = LEVELS[idx];
+  state.mode = 'INTRO';
+  showOverlay(`
+    <span class="badge-new">Level ${lv.id}: ${lv.newMechanic}</span>
+    <h2>${lv.name}</h2>
+    <p>${lv.desc}</p>
+    <p style="font-size:13px"><b>Trails:</b> ${lv.trails} &nbsp;•&nbsp; <b>Time:</b> ${state.timer}s</p>
+    <button class="btn-primary" id="act-go">Begin Level</button>
+  `);
+  document.getElementById('act-go').onclick = () => {
+    state.mode = 'PLAYING';
+    hideOverlay();
+    beep(520, 0.12);
+    updateHUD();
+  };
+}
+
+function openQuiz() {
+  const lv = LEVELS[state.levelIdx];
+  const tr = state.trails[state.activeTrail];
+  state.quiz = { animal: null, dest: null };
+  updateHUD();
+
+  const renderQuiz = () => {
+    const aBtns = lv.animals.map(k =>
+      `<button class="choice-btn ${state.quiz.animal === k ? 'selected' : ''}" data-a="${k}">${ANIMALS[k].name}</button>`
+    ).join('');
+    const dBtns = Object.keys(DESTS).map(k =>
+      `<button class="choice-btn ${state.quiz.dest === k ? 'selected' : ''}" data-d="${k}">${DESTS[k].name}</button>`
+    ).join('');
+    showOverlay(`
+      <h2>Field Identification</h2>
+      <p>Trail ${state.activeTrail + 1} reached its destination! Match the prints and landmark.</p>
+      <div class="quiz-label">1. Which animal made this trail?</div>
+      <div class="choice-grid">${aBtns}</div>
+      <div class="quiz-label">2. Where did the trail end?</div>
+      <div class="choice-grid">${dBtns}</div>
+      <button class="btn-primary" id="act-submit" ${state.quiz.animal && state.quiz.dest ? '' : 'disabled style="opacity:0.5"'}>Confirm Report</button>
+    `);
+    ui.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { state.quiz.animal = b.dataset.a; renderQuiz(); });
+    ui.card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { state.quiz.dest = b.dataset.d; renderQuiz(); });
+    document.getElementById('act-submit').onclick = () => {
+      if (state.quiz.animal === tr.animal && state.quiz.dest === tr.dest) {
+        beep(660, 0.1); setTimeout(() => beep(880, 0.15), 90);
+        state.score += 150 + lv.trailLength * 10;
+        tr.done = true;
+        state.quiz = null;
+        hideOverlay();
+        if (state.activeTrail + 1 < state.trails.length) {
+          state.activeTrail++;
+          if (!lv.special?.overlap) state.trails[state.activeTrail].startTime = state.elapsed;
+          state.player.invuln = 1.0;
+          updateHUD();
+        } else {
+          const timeBonus = Math.round(state.timer * 4);
+          state.score += timeBonus;
+          if (state.levelIdx + 1 < LEVELS.length) {
+            state.mode = 'LEVEL_DONE';
+            showOverlay(`
+              <h2>Level ${lv.id} Complete!</h2>
+              <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Total Score: <b>${state.score}</b></p>
+              <button class="btn-primary" id="act-next">Next Level</button>
+            `);
+            document.getElementById('act-next').onclick = () => startLevel(state.levelIdx + 1);
+          } else {
+            state.mode = 'WIN';
+            showOverlay(`
+              <h2>Expedition Complete!</h2>
+              <p>All wildlife trails tracked and identified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
+              <p style="font-size:18px;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
+              <button class="btn-primary" id="act-again">Play Again</button>
+            `);
+            document.getElementById('act-again').onclick = renderMenu;
+          }
+        }
+      } else {
+        damagePlayer('Wrong identification! Check the Field Guide and landmark.');
+        if (state.mode === 'PLAYING') renderQuiz();
+      }
+    };
+  };
+  renderQuiz();
+}
+
+function damagePlayer(reason) {
+  state.lives--;
+  state.player.invuln = 1.2;
+  beep(170, 0.22, 'sawtooth', 0.1);
+  spawnParticles(state.player.x, state.player.y, '#e04f3e', 14);
+  if (state.lives <= 0) {
+    state.quiz = null;
+    state.mode = 'OVER';
+    state.overReason = reason;
+    showOverlay(`
+      <h2 style="color:#a33128">Trail Lost</h2>
+      <p>${reason}</p>
+      <p>Final Score: <b>${state.score}</b></p>
+      <button class="btn-primary" id="act-retry">Return to Menu</button>
+    `);
+    document.getElementById('act-retry').onclick = renderMenu;
+  }
+  updateHUD();
+}
+
+function togglePause() {
+  if (state.mode === 'PLAYING' && !state.quiz) {
+    state.mode = 'PAUSED';
+    ui.btnPause.textContent = 'Resume';
+    showOverlay(`<h2>Paused</h2><p>Take a breather, Ranger.</p><button class="btn-primary" id="act-res">Resume</button>`);
+    document.getElementById('act-res').onclick = togglePause;
+  } else if (state.mode === 'PAUSED') {
+    state.mode = 'PLAYING';
+    ui.btnPause.textContent = 'Pause';
+    hideOverlay();
+  }
+}
+
+function update(dt) {
+  if (state.mode !== 'PLAYING') return;
+  const lv = LEVELS[state.levelIdx];
+  const df = DIFFS[state.diff];
+
+  // Update particles even while quiz is open
+  state.particles = state.particles.filter(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    return p.life > 0;
+  });
+  if (state.quiz) return;
+
+  state.elapsed += dt;
+  state.timer -= dt;
+  if (state.timer <= 0) {
+    state.timer = 0; state.lives = 0;
+    damagePlayer('Time ran out before all trails were completed.');
+    return;
+  }
+
+  // Player movement & mud slowdown
+  let mx = (state.keys['ArrowRight'] || state.keys['KeyD'] ? 1 : 0) - (state.keys['ArrowLeft'] || state.keys['KeyA'] ? 1 : 0);
+  let my = (state.keys['ArrowDown'] || state.keys['KeyS'] ? 1 : 0) - (state.keys['ArrowUp'] || state.keys['KeyW'] ? 1 : 0);
+  let speed = 178;
+  for (const h of state.hazards) {
+    if (h.type === 'mud' && h.telegraph <= 0 && dist(state.player.x, state.player.y, h.x, h.y) < h.r) {
+      speed *= h.slow;
+      if ((mx || my) && Math.random() < 0.25) spawnParticles(state.player.x, state.player.y + 8, '#5a3d24', 1);
+    }
+  }
+  if (mx || my) {
+    const len = Math.hypot(mx, my);
+    state.player.x = clamp(state.player.x + (mx / len) * speed * dt, 24, W - 24);
+    state.player.y = clamp(state.player.y + (my / len) * speed * dt, 24, H - 24);
+    state.player.angle = Math.atan2(my, mx);
+    state.player.walk += dt * 11;
+  }
+  if (state.player.invuln > 0) state.player.invuln -= dt;
+
+  // Hazards update (every hazard telegraphs for 1.5s before acting)
+  for (const h of state.hazards) {
+    if (h.telegraph > 0) { h.telegraph -= dt; continue; }
+    if (h.type === 'predator') {
+      const [tx, ty] = h.pts[h.target];
+      const ang = Math.atan2(ty - h.y, tx - h.x);
+      h.angle = ang;
+      h.x += Math.cos(ang) * h.speed * dt;
+      h.y += Math.sin(ang) * h.speed * dt;
+      if (dist(h.x, h.y, tx, ty) < 8) h.target = (h.target + 1) % h.pts.length;
+
+      // Check if player is inside vision cone
+      const d = dist(h.x, h.y, state.player.x, state.player.y);
+      const aToP = Math.atan2(state.player.y - h.y, state.player.x - h.x);
+      const diffA = Math.abs(Math.atan2(Math.sin(aToP - h.angle), Math.cos(aToP - h.angle)));
+      if (d < h.coneRange && diffA < h.coneAngle / 2) {
+        if (h.alertTimer === 0) beep(760, 0.08, 'triangle');
+        h.alertTimer += dt;
+        if (h.alertTimer >= 1.5 && state.player.invuln <= 0) {
+          h.alertTimer = 0;
+          damagePlayer('Spotted and cornered by a patrolling predator!');
+          if (state.mode !== 'PLAYING') return;
+        }
+      } else {
+        h.alertTimer = Math.max(0, h.alertTimer - dt * 1.5);
+      }
+    }
+  }
+
+  // Footprints fade & circle collision
+  let steppedCorrectThisFrame = false;
+  const activeTr = state.trails[state.activeTrail];
+  if (activeTr && !activeTr.done) {
+    const p = activeTr.prints[activeTr.nextIdx];
+    const tElapsed = state.elapsed - activeTr.startTime;
+    if (p && !p.stepped && tElapsed >= p.appearAt && dist(state.player.x, state.player.y, p.x, p.y) < df.hitR) {
+      p.stepped = true;
+      activeTr.nextIdx++;
+      state.score += 20;
+      steppedCorrectThisFrame = true;
+      beep(440 + activeTr.nextIdx * 35, 0.08);
+      spawnParticles(p.x, p.y, '#b6e37a', 8);
+      if (activeTr.nextIdx >= activeTr.prints.length) openQuiz();
+    }
+  }
+
+  state.trails.forEach((trail, tIdx) => {
+    if (trail.done || (!lv.special?.overlap && tIdx !== state.activeTrail)) return;
+    const tElapsed = state.elapsed - trail.startTime;
+    trail.prints.forEach((p, pIdx) => {
+      if (p.hitCd > 0) p.hitCd -= dt;
+      if (tElapsed < p.appearAt) return;
+      if (tIdx === state.activeTrail && lv.special?.printLife && !p.stepped && pIdx >= trail.nextIdx) {
+        p.fadeTimer += dt;
+      }
+      if (!steppedCorrectThisFrame && !p.stepped && state.player.invuln <= 0 && p.hitCd <= 0 &&
+          dist(state.player.x, state.player.y, p.x, p.y) < df.hitR) {
+        p.hitCd = 1.1;
+        damagePlayer(tIdx !== state.activeTrail ? 'Stepped on the wrong animal trail!' : 'Skipped a footprint out of order!');
+      }
+    });
+  });
+
+  updateHUD();
+}
+
+function drawDestination(key, d) {
+  const [x, y] = d.pos;
+  ctx.save(); ctx.translate(x, y);
+  if (key === 'water') {
+    ctx.fillStyle = '#3b8ec4'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 24, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9dd4f5'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(-4, -2, 18, 11, 0.1, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#4e8a45'; ctx.beginPath(); ctx.arc(16, -6, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (key === 'den') {
+    ctx.fillStyle = '#75573d'; ctx.beginPath(); ctx.arc(0, 4, 28, Math.PI, 0); ctx.lineTo(28, 14); ctx.lineTo(-28, 14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#241a13'; ctx.beginPath(); ctx.arc(0, 12, 13, Math.PI, 0); ctx.fill();
+  } else if (key === 'feeding') {
+    ctx.fillStyle = '#4e8537'; [[-14, 2, 15], [12, 4, 14], [0, -8, 16]].forEach(([bx, by, r]) => { ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#d9483b'; [[-15, -2], [-8, 6], [10, 0], [3, -10], [16, 7]].forEach(([bx, by]) => { ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill(); });
+  } else if (key === 'nest') {
+    ctx.fillStyle = '#9c7333'; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#634821'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2e8cf'; ctx.beginPath(); ctx.ellipse(-4, -1, 4, 5, 0.2, 0, Math.PI * 2); ctx.ellipse(4, 2, 4, 5, -0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(20, 28, 20, 0.78)'; ctx.fillRect(-46, 22, 92, 16);
+  ctx.fillStyle = '#f3ebd9'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(d.name, 0, 33);
+  ctx.restore();
+}
+
+function draw() {
+  // Meadow ground
+  ctx.fillStyle = '#4c7342';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#43673a';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); ctx.ellipse(110 + i * 115, 260 + (i % 2 ? 75 : -65), 85, 50, 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Mud hazards
+  for (const h of state.hazards) {
+    if (h.type !== 'mud') continue;
+    ctx.save(); ctx.translate(h.x, h.y);
+    ctx.fillStyle = h.telegraph > 0 ? 'rgba(90,61,36,0.4)' : '#573b23';
+    ctx.beginPath(); ctx.ellipse(0, 0, h.r, h.r * 0.78, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3d2817'; ctx.lineWidth = 2; ctx.stroke();
+    if (h.telegraph > 0) drawTelegraph(0, 0, h.telegraph);
+    ctx.restore();
+  }
+
+  // Decor & Destinations
+  for (const d of state.decor) {
+    if (d.kind === 'tuft') {
+      ctx.strokeStyle = '#628e53'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
+      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 3 * d.s, d.y - 5 * d.s); ctx.stroke();
+    }
+  }
+  Object.entries(DESTS).forEach(([k, d]) => drawDestination(k, d));
+
+  // Trails
+  const lv = LEVELS[state.levelIdx];
+  state.trails.forEach((tr, tIdx) => {
+    if (tr.done || (!lv.special?.overlap && tIdx !== state.activeTrail)) return;
+    const tElapsed = state.elapsed - tr.startTime;
+    const isActive = tIdx === state.activeTrail;
+
+    tr.prints.forEach((p, pIdx) => {
+      if (tElapsed < p.appearAt) return;
+      const fadeIn = clamp((tElapsed - p.appearAt) / 0.35, 0, 1);
+      let alpha = p.stepped ? 0.25 : fadeIn;
+      if (lv.special?.printLife && !p.stepped && pIdx >= tr.nextIdx) {
+        alpha *= Math.max(0.08, 1 - p.fadeTimer / lv.special.printLife);
+      }
+      const isNext = isActive && pIdx === tr.nextIdx;
+      const pulse = isNext ? 1 + Math.sin(state.elapsed * 6) * 0.14 : 1;
+      const glow = isNext && (lv.special?.highlightNext || pIdx === 0) ? '#ffe066' : null;
+      if (glow) {
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.75)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 16 * pulse, 0, Math.PI * 2); ctx.stroke();
+      }
+      drawPrintShape(ctx, tr.animal, p.x, p.y, p.angle, alpha, pulse * 1.15, glow);
+      if (isActive && pIdx === 0 && !p.stepped) {
+        ctx.fillStyle = '#ffe066'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('START', p.x, p.y - 19);
+      }
+    });
+  });
+
+  // Predators + Vision Cones
+  for (const h of state.hazards) {
+    if (h.type !== 'predator') continue;
+    ctx.save(); ctx.translate(h.x, h.y);
+    if (h.telegraph <= 0) {
+      ctx.fillStyle = h.alertTimer > 0 ? 'rgba(225, 65, 50, 0.34)' : 'rgba(240, 175, 55, 0.22)';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.arc(0, 0, h.coneRange, h.angle - h.coneAngle / 2, h.angle + h.coneAngle / 2);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.rotate(h.angle);
+    ctx.fillStyle = '#4f4640'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#362f2b'; ctx.beginPath(); ctx.arc(11, 0, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffcc4d'; ctx.fillRect(13, -3, 2, 2); ctx.fillRect(13, 1, 2, 2);
+    ctx.restore();
+    if (h.telegraph > 0) drawTelegraph(h.x, h.y - 22, h.telegraph);
+    else if (h.alertTimer > 0) drawTelegraph(h.x, h.y - 24, 1.5 - h.alertTimer, '#ff4d4d');
+  }
+
+  // Player Ranger
+  const pl = state.player;
+  if (pl.invuln <= 0 || Math.floor(pl.invuln * 12) % 2 === 0) {
+    ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle);
+    const bob = Math.sin(pl.walk) * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 4, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3c6e3b'; ctx.beginPath(); ctx.arc(-3, bob, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b5844c'; ctx.beginPath(); ctx.arc(2, 0, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#755029'; ctx.beginPath(); ctx.arc(2, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Border trees & particles
+  for (const d of state.decor) {
+    if (d.kind === 'tree') {
+      ctx.fillStyle = '#2d4d28'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3b6334'; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  for (const p of state.particles) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawTelegraph(x, y, rem, col = '#ffbe3d') {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(12, 8); ctx.lineTo(-12, 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1b140d'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('!', 0, 5);
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 0, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(rem / 1.5, 0, 1)); ctx.stroke();
+  ctx.restore();
+}
+
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0);
+  state.lastTime = ts;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('keydown', e => {
+  state.keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'KeyM') ui.btnMute.click();
+});
+window.addEventListener('keyup', e => state.keys[e.code] = false);
+ui.btnPause.onclick = togglePause;
+ui.btnMute.onclick = () => { state.muted = !state.muted; ui.btnMute.textContent = state.muted ? '🔇' : '🔊'; };
+ui.btnRestart.onclick = () => {
+  ui.btnPause.textContent = 'Pause';
+  if (state.mode === 'MENU') renderMenu();
+  else { state.score = 0; state.lives = DIFFS[state.diff].lives; startLevel(0); }
+};
+
+buildLevel(0);
+renderMenu();
+requestAnimationFrame(loop);
