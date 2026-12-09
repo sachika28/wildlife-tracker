@@ -229,22 +229,51 @@ const state = {
   quiz: null,
   replay: null,
   overReason: '',
-  lastTime: 0
+  lastTime: 0,
+  view: { cw: W, ch: H, dpr: 1, scale: 1, offX: 0, offY: 0 }
 };
 
 function resizeCanvas() {
+  const uiScale = Math.min((window.innerWidth || W) / W, (window.innerHeight || H) / H);
+  const rootEl = document.documentElement;
+  if (rootEl?.style) {
+    rootEl.style.setProperty('--ui-scale', uiScale.toFixed(4));
+    rootEl.style.fontSize = `${clamp(16 * uiScale, 14, 28).toFixed(2)}px`;
+  }
   if (!ui.stageWrap?.getBoundingClientRect) return;
   const r = ui.stageWrap.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const scale = Math.min(r.width / W, r.height / H);
-  canvas.style.width = `${Math.floor(W * scale)}px`;
-  canvas.style.height = `${Math.floor(H * scale)}px`;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+
+  let availW = r.width, availH = r.height, padX = 0, padY = 0;
+  if (state.guideOpen && ui.fieldGuide?.getBoundingClientRect) {
+    const gr = ui.fieldGuide.getBoundingClientRect();
+    if (r.width >= r.height && gr.width > 0) {
+      padX = gr.width + 16;
+      availW = Math.max(200, r.width - padX);
+    } else if (r.height > r.width && gr.height > 0) {
+      padY = gr.height + 16;
+      availH = Math.max(200, r.height - padY);
+    }
+  }
+  const scale = Math.min(availW / W, availH / H);
+  state.view = {
+    cw: r.width,
+    ch: r.height,
+    dpr,
+    scale,
+    offX: (availW - W * scale) / 2,
+    offY: padY + (availH - H * scale) / 2
+  };
 }
 
 function toggleGuide(force) {
   state.guideOpen = typeof force === 'boolean' ? force : !state.guideOpen;
   ui.fieldGuide.classList.toggle('hidden', !state.guideOpen);
-  ui.btnGuide.textContent = state.guideOpen ? 'Guide (G) ✓' : 'Guide (G)';
+  ui.btnGuide.classList.toggle('btn-active', state.guideOpen);
+  resizeCanvas();
 }
 
 let audioCtx = null;
@@ -325,8 +354,8 @@ function buildFieldGuide(level) {
     const row = document.createElement('div');
     row.className = 'guide-item';
     const mc = document.createElement('canvas');
-    mc.width = 46; mc.height = 46;
-    drawPrintShape(mc.getContext('2d'), id, 23, 24, -Math.PI / 2, 1, 1.65);
+    mc.width = 96; mc.height = 96;
+    drawPrintShape(mc.getContext('2d'), id, 48, 50, -Math.PI / 2, 1, 3.2);
     const info = document.createElement('div');
     info.className = 'guide-info';
     info.innerHTML = `<strong>${ANIMALS[id].name}</strong><span>${ANIMALS[id].clue}</span>`;
@@ -338,7 +367,7 @@ function buildFieldGuide(level) {
     Object.entries(DESTS).forEach(([k, d]) => {
       const chip = document.createElement('div');
       chip.className = 'dest-chip';
-      chip.innerHTML = `<span style="width:11px;height:11px;border-radius:50%;background:${d.color};display:inline-block"></span>${d.name}`;
+      chip.innerHTML = `<span style="width:0.75em;height:0.75em;border-radius:50%;background:${d.color};display:inline-block;flex-shrink:0"></span>${d.name}`;
       ui.guideDests.appendChild(chip);
     });
   }
@@ -508,7 +537,7 @@ function updateHUD() {
     const step = Math.min(tr.nextIdx + 1, tr.prints.length);
     const label = lv.trails > 1 ? `Trail ${state.activeTrail + 1}` : 'the trail';
     ui.obj.textContent = state.quiz
-      ? `Trail complete! Identify the animal and destination.`
+      ? `Identify the animal & destination`
       : `Follow ${label}: print ${step} of ${tr.prints.length}`;
   }
 
@@ -542,7 +571,7 @@ function renderMenu() {
     <p>Follow sequential animal tracks across the reserve, dodge hazards, and identify each creature and its destination using your Field Guide.</p>
     <div class="quiz-label">Difficulty</div>
     <div class="diff-row">${diffBtns}</div>
-    <p style="font-size:12px;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Sprint: <b>Shift</b> &nbsp;|&nbsp; Guide: <b>G</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
+    <p style="font-size:0.78rem;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Sprint: <b>Shift</b> &nbsp;|&nbsp; Guide: <b>G</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
     <button class="btn-primary" id="act-start">Start Expedition</button>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
@@ -564,7 +593,7 @@ function startLevel(idx) {
     <span class="badge-new">Level ${lv.id}: ${lv.newMechanic}</span>
     <h2>${lv.name}</h2>
     <p>${lv.desc}</p>
-    <p style="font-size:13px"><b>Trails:</b> ${lv.trails} &nbsp;•&nbsp; <b>Time:</b> ${state.timer}s</p>
+    <p style="font-size:0.85rem"><b>Trails:</b> ${lv.trails} &nbsp;•&nbsp; <b>Time:</b> ${state.timer}s</p>
     <button class="btn-primary" id="act-go">Begin Level</button>
   `);
   document.getElementById('act-go').onclick = () => {
@@ -638,7 +667,7 @@ function openQuiz() {
             showOverlay(`
               <h2>Level ${lv.id} Complete!</h2>
               <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Total Score: <b>${state.score}</b></p>
-              <p style="font-size:13px;background:#eadfc9;padding:8px;border-radius:6px"><b>Wildlife Fact:</b> ${fact}</p>
+              <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
               <button class="btn-primary" id="act-next">Next Level</button>
             `);
             document.getElementById('act-next').onclick = () => startLevel(state.levelIdx + 1);
@@ -647,8 +676,8 @@ function openQuiz() {
             showOverlay(`
               <h2>Expedition Complete!</h2>
               <p>All 10 wildlife levels tracked and classified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
-              <p style="font-size:13px;background:#eadfc9;padding:8px;border-radius:6px"><b>Wildlife Fact:</b> ${fact}</p>
-              <p style="font-size:18px;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
+              <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
+              <p style="font-size:1.15rem;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
               <button class="btn-primary" id="act-again">Play Again</button>
             `);
             document.getElementById('act-again').onclick = renderMenu;
@@ -903,21 +932,36 @@ function draw() {
   const lv = LEVELS[state.levelIdx];
   const pl = state.player;
   const nightR = lv.special?.night;
+  const v = state.view;
+  const vx0 = -v.offX / v.scale, vy0 = -v.offY / v.scale;
+  const vw = v.cw / v.scale, vh = v.ch / v.scale;
 
-  // Meadow ground
+  ctx.save();
+  ctx.setTransform(v.dpr * v.scale, 0, 0, v.dpr * v.scale, v.offX * v.dpr, v.offY * v.dpr);
+
+  // Full-viewport meadow ground (no dark side bars)
   ctx.fillStyle = '#4c7342';
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(vx0, vy0, vw, vh);
   ctx.fillStyle = '#43673a';
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath(); ctx.ellipse(110 + i * 115, 260 + (i % 2 ? 75 : -65), 85, 50, 0.3, 0, Math.PI * 2); ctx.fill();
+  for (let i = -2; i < 8; i++) {
+    ctx.beginPath(); ctx.ellipse(110 + i * 125, 260 + (i % 2 ? 75 : -65), 85, 50, 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  // Extra side-margin bushes & trees when viewport is wider/taller than WxH
+  if (vx0 < -10) {
+    for (let y = 40; y < H; y += 90) {
+      for (const tx of [vx0 + 35, W - vx0 - 35]) {
+        ctx.fillStyle = '#2d4d28'; ctx.beginPath(); ctx.arc(tx, y, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3b6334'; ctx.beginPath(); ctx.arc(tx - 4, y - 4, 15, 0, Math.PI * 2); ctx.fill();
+      }
+    }
   }
 
   // River & stepping stones
   if (lv.special?.river) {
     ctx.fillStyle = '#2d76ad';
-    ctx.fillRect(342, 0, 76, H);
+    ctx.fillRect(342, vy0, 76, vh);
     ctx.strokeStyle = '#6eb4e3'; ctx.lineWidth = 2;
-    for (let y = 20; y < H; y += 55) {
+    for (let y = Math.floor(vy0 / 55) * 55; y < vy0 + vh; y += 55) {
       const off = Math.sin(state.elapsed * 2 + y) * 6;
       ctx.beginPath(); ctx.moveTo(362 + off, y); ctx.lineTo(362 + off, y + 22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(398 - off, y + 18); ctx.lineTo(398 - off, y + 38); ctx.stroke();
@@ -1046,9 +1090,9 @@ function draw() {
   // Rain visuals
   if (lv.special?.rainGap) {
     ctx.strokeStyle = 'rgba(175, 220, 245, 0.28)'; ctx.lineWidth = 1.2;
-    for (let i = 0; i < 38; i++) {
-      const rx = ((i * 97 + state.elapsed * 130) % W);
-      const ry = ((i * 53 + state.elapsed * 320) % H);
+    for (let i = 0; i < 48; i++) {
+      const rx = vx0 + ((i * 97 + state.elapsed * 130) % vw);
+      const ry = vy0 + ((i * 53 + state.elapsed * 320) % vh);
       ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 14); ctx.stroke();
     }
   }
@@ -1057,23 +1101,23 @@ function draw() {
   if (lv.special?.fog) {
     const fogAlpha = state.quiz ? 0.18 : lv.special.fog;
     ctx.save();
-    for (let i = 0; i < 5; i++) {
-      const fx = ((i * 190 + state.elapsed * (12 + i * 3)) % (W + 220)) - 110;
-      const fy = 80 + i * 95;
+    for (let i = 0; i < 6; i++) {
+      const fx = vx0 + ((i * 210 + state.elapsed * (12 + i * 3)) % (vw + 240)) - 120;
+      const fy = 60 + i * 90;
       ctx.fillStyle = `rgba(215, 225, 220, ${fogAlpha * 0.48})`;
-      ctx.beginPath(); ctx.ellipse(fx, fy, 175, 65, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(fx, fy, 185, 68, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.fillStyle = `rgba(205, 218, 212, ${fogAlpha * 0.35})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(vx0, vy0, vw, vh);
     ctx.restore();
   }
 
   // Night flashlight overlay
   if (nightR) {
     const dim = state.quiz ? 0.28 : 0.94;
-    const rad = state.quiz ? W : nightR;
+    const rad = state.quiz ? Math.max(vw, vh) : nightR;
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, W, H);
+    ctx.beginPath(); ctx.rect(vx0, vy0, vw, vh);
     ctx.arc(pl.x, pl.y, rad, 0, Math.PI * 2, true);
     ctx.fillStyle = `rgba(6, 10, 14, ${dim})`;
     ctx.fill('evenodd');
@@ -1123,9 +1167,10 @@ function draw() {
     ctx.save();
     ctx.strokeStyle = `rgba(235, 58, 48, ${clamp(state.wrongFlash * 3, 0, 0.7)})`;
     ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, W - 14, H - 14);
+    ctx.strokeRect(vx0 + 7, vy0 + 7, vw - 14, vh - 14);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function drawTelegraph(x, y, rem, col = '#ffbe3d') {
