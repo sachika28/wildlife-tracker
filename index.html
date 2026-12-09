@@ -17,20 +17,33 @@
         <span class="pill" id="hud-score">Score: 0</span>
         <span class="pill" id="hud-timer">Time: 90s</span>
       </div>
+      <div id="objective-bar">
+        <span id="objective-text">Follow the trail to identify the animal and its destination.</span>
+      </div>
       <div class="hud-right">
+        <button id="btn-guide" class="btn-sm" title="Field Guide (G)">Guide (G)</button>
         <button id="btn-mute" class="btn-sm" title="Mute (M)">🔊</button>
         <button id="btn-pause" class="btn-sm" title="Pause (P)">Pause</button>
         <button id="btn-restart" class="btn-sm btn-warn">Restart</button>
       </div>
     </header>
 
-    <div id="objective-bar">
-      <span id="objective-text">Follow the trail to identify the animal and its destination.</span>
-    </div>
-
     <main id="workspace">
       <div id="stage-wrap">
         <canvas id="game" width="760" height="540"></canvas>
+
+        <aside id="field-guide">
+          <h2>Field Guide <button id="btn-guide-close" class="btn-sm" style="float:right;padding:1px 6px">✕</button></h2>
+          <p class="guide-sub">Match ground prints to identify the animal.</p>
+          <div id="guide-animals"></div>
+          <h3>Destinations</h3>
+          <div id="guide-dests"></div>
+        </aside>
+
+        <div id="touch-controls" class="hidden">
+          <div id="touch-joystick"><div id="joy-knob"></div></div>
+          <button id="touch-sprint" class="btn-sm">Sprint</button>
+        </div>
 
         <div id="overlay" class="overlay hidden">
           <div id="overlay-card" class="card"></div>
@@ -38,14 +51,6 @@
 
         <div id="tip-banner" class="tip-banner hidden"></div>
       </div>
-
-      <aside id="field-guide">
-        <h2>Field Guide</h2>
-        <p class="guide-sub">Match ground prints to identify the animal.</p>
-        <div id="guide-animals"></div>
-        <h3>Destinations</h3>
-        <div id="guide-dests"></div>
-      </aside>
     </main>
 
     <section id="quiz-panel" class="quiz-panel hidden"></section>

@@ -18,9 +18,9 @@ const DESTS = {
 };
 
 const DIFFS = {
-  easy:   { label: 'Easy',   lives: 5, timeMul: 1.35, predMul: 0.78, hitR: 20 },
-  normal: { label: 'Normal', lives: 3, timeMul: 1.0,  predMul: 1.0,  hitR: 18 },
-  hard:   { label: 'Hard',   lives: 3, timeMul: 0.78, predMul: 1.25, hitR: 16 }
+  easy:   { label: 'Easy',   lives: 5, timeMul: 1.35, predMul: 0.78, hitR: 40 },
+  normal: { label: 'Normal', lives: 3, timeMul: 1.0,  predMul: 1.0,  hitR: 36 },
+  hard:   { label: 'Hard',   lives: 3, timeMul: 0.78, predMul: 1.25, hitR: 32 }
 };
 
 // Generic level configs: Levels 1-10
@@ -191,7 +191,15 @@ const ui = {
   tip: document.getElementById('tip-banner'),
   guideAnimals: document.getElementById('guide-animals'),
   guideDests: document.getElementById('guide-dests'),
+  fieldGuide: document.getElementById('field-guide'),
+  stageWrap: document.getElementById('stage-wrap'),
   quizPanel: document.getElementById('quiz-panel'),
+  touchControls: document.getElementById('touch-controls'),
+  touchJoystick: document.getElementById('touch-joystick'),
+  joyKnob: document.getElementById('joy-knob'),
+  touchSprint: document.getElementById('touch-sprint'),
+  btnGuide: document.getElementById('btn-guide'),
+  btnGuideClose: document.getElementById('btn-guide-close'),
   btnMute: document.getElementById('btn-mute'),
   btnPause: document.getElementById('btn-pause'),
   btnRestart: document.getElementById('btn-restart')
@@ -205,7 +213,9 @@ const state = {
   lives: 3,
   timer: 0,
   muted: false,
+  guideOpen: true,
   keys: {},
+  joy: { x: 0, y: 0, sprint: false },
   player: { x: 380, y: 270, vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 },
   trails: [],
   activeTrail: 0,
@@ -214,11 +224,28 @@ const state = {
   decor: [],
   particles: [],
   elapsed: 0,
+  idlePrintTimer: 0,
+  wrongFlash: 0,
   quiz: null,
   replay: null,
   overReason: '',
   lastTime: 0
 };
+
+function resizeCanvas() {
+  if (!ui.stageWrap?.getBoundingClientRect) return;
+  const r = ui.stageWrap.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const scale = Math.min(r.width / W, r.height / H);
+  canvas.style.width = `${Math.floor(W * scale)}px`;
+  canvas.style.height = `${Math.floor(H * scale)}px`;
+}
+
+function toggleGuide(force) {
+  state.guideOpen = typeof force === 'boolean' ? force : !state.guideOpen;
+  ui.fieldGuide.classList.toggle('hidden', !state.guideOpen);
+  ui.btnGuide.textContent = state.guideOpen ? 'Guide (G) ✓' : 'Guide (G)';
+}
 
 let audioCtx = null;
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -346,8 +373,8 @@ function generateTrails(lv, stones) {
     }
 
     const ang = Math.atan2(dy - sy, dx - sx);
-    const ex = dx - Math.cos(ang) * 46;
-    const ey = dy - Math.sin(ang) * 46;
+    const ex = dx - Math.cos(ang) * 56;
+    const ey = dy - Math.sin(ang) * 56;
     const perpX = -Math.sin(ang), perpY = Math.cos(ang);
     const wind = (lv.special?.winding || 0.4) * 95 * (t % 2 ? 1 : -1);
     const phase = rand(0.8, 1.8);
@@ -362,31 +389,32 @@ function generateTrails(lv, stones) {
           px = stone.x; py = stone.y;
         } else if (i < midIdx) {
           const f = i / midIdx;
-          const bx = stone.x + (sx < stone.x ? -52 : 52);
-          px = clamp(sx + (bx - sx) * f, 48, W - 48);
-          py = clamp(sy + (stone.y - sy) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? 1 : -1), 48, H - 48);
+          const bx = stone.x + (sx < stone.x ? -54 : 54);
+          px = clamp(sx + (bx - sx) * f, 54, W - 54);
+          py = clamp(sy + (stone.y - sy) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? 1 : -1), 54, H - 54);
         } else {
           const f = (i - midIdx) / (lv.trailLength - 1 - midIdx);
-          const bx = stone.x + (ex > stone.x ? 52 : -52);
-          px = clamp(bx + (ex - bx) * f, 48, W - 48);
-          py = clamp(stone.y + (ey - stone.y) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? -1 : 1), 48, H - 48);
+          const bx = stone.x + (ex > stone.x ? 54 : -54);
+          px = clamp(bx + (ex - bx) * f, 54, W - 54);
+          py = clamp(stone.y + (ey - stone.y) * f + Math.sin(f * Math.PI) * 28 * (t % 2 ? -1 : 1), 54, H - 54);
         }
       } else {
         const f = i / (lv.trailLength - 1);
         const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35);
-        px = clamp(sx + (ex - sx) * f + perpX * wave, 48, W - 48);
-        py = clamp(sy + (ey - sy) * f + perpY * wave, 48, H - 48);
+        px = clamp(sx + (ex - sx) * f + perpX * wave, 54, W - 54);
+        py = clamp(sy + (ey - sy) * f + perpY * wave, 54, H - 54);
       }
       if (!(isRiver && i === midIdx)) {
         for (const op of allPoints) {
-          if (dist(px, py, op.x, op.y) < 36) {
-            px = clamp(px + perpX * 32, 48, W - 48);
-            py = clamp(py + perpY * 32, 48, H - 48);
+          if (dist(px, py, op.x, op.y) < 42) {
+            px = clamp(px + perpX * 36, 54, W - 54);
+            py = clamp(py + perpY * 36, 54, H - 54);
           }
         }
+        if (isRiver && px > 332 && px < 428) px = px < 380 ? 326 : 434;
       }
       const erased = !!lv.special?.rainGap && (i === Math.floor(lv.trailLength * 0.4) || i === Math.floor(lv.trailLength * 0.4) + 1);
-      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0, erased };
+      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0, wrongDwell: 0, erased };
       prints.push(p);
       allPoints.push(p);
     }
@@ -406,15 +434,19 @@ function buildLevel(idx) {
   state.levelIdx = idx;
   state.timer = Math.round(lv.timer * df.timeMul);
   state.elapsed = 0;
+  state.idlePrintTimer = 0;
+  state.wrongFlash = 0;
   state.quiz = null;
   state.replay = null;
   ui.quizPanel.classList.add('hidden');
   ui.quizPanel.innerHTML = '';
   state.activeTrail = 0;
   state.particles = [];
-  state.stones = lv.special?.river ? [{ x: 380, y: 125, r: 27 }, { x: 380, y: 270, r: 27 }, { x: 380, y: 415, r: 27 }] : [];
+  state.stones = lv.special?.river ? [{ x: 380, y: 125, r: 32 }, { x: 380, y: 270, r: 32 }, { x: 380, y: 415, r: 32 }] : [];
   state.trails = generateTrails(lv, state.stones);
   state.trails[0].startTime = 0;
+  toggleGuide(idx === 0);
+  resizeCanvas();
 
   const p0 = state.trails[0].prints[0];
   let px = clamp(p0.x + (p0.x < W / 2 ? -42 : 42), 40, W - 40);
@@ -501,6 +533,7 @@ function renderMenu() {
   state.quiz = null;
   state.replay = null;
   ui.quizPanel.classList.add('hidden');
+  resizeCanvas();
   const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
     `<button class="diff-btn ${state.diff === k ? 'active' : ''}" data-diff="${k}">${d.label}</button>`
   ).join('');
@@ -509,7 +542,7 @@ function renderMenu() {
     <p>Follow sequential animal tracks across the reserve, dodge hazards, and identify each creature and its destination using your Field Guide.</p>
     <div class="quiz-label">Difficulty</div>
     <div class="diff-row">${diffBtns}</div>
-    <p style="font-size:12px;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
+    <p style="font-size:12px;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Sprint: <b>Shift</b> &nbsp;|&nbsp; Guide: <b>G</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
     <button class="btn-primary" id="act-start">Start Expedition</button>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
@@ -573,6 +606,7 @@ function openQuiz() {
       </div>
     `;
     ui.quizPanel.classList.remove('hidden');
+    resizeCanvas();
     ui.quizPanel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { state.quiz.animal = b.dataset.a; renderQuiz(); });
     ui.quizPanel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { state.quiz.dest = b.dataset.d; renderQuiz(); });
     document.getElementById('act-replay').onclick = () => {
@@ -588,8 +622,10 @@ function openQuiz() {
         state.quiz = null;
         state.replay = null;
         ui.quizPanel.classList.add('hidden');
+        resizeCanvas();
         if (state.activeTrail + 1 < state.trails.length) {
           state.activeTrail++;
+          state.idlePrintTimer = 0;
           if (!lv.special?.overlap) state.trails[state.activeTrail].startTime = state.elapsed;
           state.player.invuln = 1.0;
           updateHUD();
@@ -643,6 +679,7 @@ function damagePlayer(reason) {
     state.quiz = null;
     state.replay = null;
     ui.quizPanel.classList.add('hidden');
+    resizeCanvas();
     state.mode = 'OVER';
     state.overReason = reason;
     showOverlay(`
@@ -694,6 +731,8 @@ function update(dt) {
   }
 
   state.elapsed += dt;
+  state.idlePrintTimer += dt;
+  if (state.wrongFlash > 0) state.wrongFlash = Math.max(0, state.wrongFlash - dt);
   state.timer -= dt;
   if (state.timer <= 0) {
     state.timer = 0; state.lives = 0;
@@ -701,15 +740,18 @@ function update(dt) {
     return;
   }
 
-  // Player movement, mud slowdown & wind push
+  // Smooth continuous player movement (accel + friction, normalized diagonals, Shift sprint)
+  const pl = state.player;
   let mx = (state.keys['ArrowRight'] || state.keys['KeyD'] ? 1 : 0) - (state.keys['ArrowLeft'] || state.keys['KeyA'] ? 1 : 0);
   let my = (state.keys['ArrowDown'] || state.keys['KeyS'] ? 1 : 0) - (state.keys['ArrowUp'] || state.keys['KeyW'] ? 1 : 0);
-  let speed = 178;
+  if (!mx && !my && (state.joy.x || state.joy.y)) { mx = state.joy.x; my = state.joy.y; }
+  const sprinting = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.joy.sprint);
+  let maxSpeed = 185 * (sprinting ? 1.5 : 1);
   let pushX = 0, pushY = 0;
   for (const h of state.hazards) {
-    if (h.type === 'mud' && h.telegraph <= 0 && dist(state.player.x, state.player.y, h.x, h.y) < h.r) {
-      speed *= h.slow;
-      if ((mx || my) && Math.random() < 0.25) spawnParticles(state.player.x, state.player.y + 8, '#5a3d24', 1);
+    if (h.type === 'mud' && h.telegraph <= 0 && dist(pl.x, pl.y, h.x, h.y) < h.r) {
+      maxSpeed *= h.slow;
+      if ((Math.hypot(pl.vx, pl.vy) > 20) && Math.random() < 0.25) spawnParticles(pl.x, pl.y + 10, '#5a3d24', 1);
     } else if (h.type === 'wind' && h.active > 0) {
       pushX += h.dirX * h.force;
       pushY += h.dirY * h.force;
@@ -717,21 +759,26 @@ function update(dt) {
   }
   const canWalk = (x, y) => {
     if (!lv.special?.river || x < 342 || x > 418) return true;
-    return state.stones.some(s => dist(x, y, s.x, s.y) <= s.r + 5);
+    return state.stones.some(s => dist(x, y, s.x, s.y) <= s.r + 6);
   };
-  let vx = pushX, vy = pushY;
   if (mx || my) {
     const len = Math.hypot(mx, my);
-    vx += (mx / len) * speed;
-    vy += (my / len) * speed;
-    state.player.angle = Math.atan2(my, mx);
-    state.player.walk += dt * 11;
+    const ix = mx / Math.max(1, len), iy = my / Math.max(1, len);
+    const blend = Math.min(1, 11 * dt);
+    pl.vx += (ix * maxSpeed - pl.vx) * blend;
+    pl.vy += (iy * maxSpeed - pl.vy) * blend;
+    pl.angle = Math.atan2(iy, ix);
+    pl.walk += dt * (sprinting ? 16 : 11);
+  } else {
+    const fric = Math.exp(-11 * dt);
+    pl.vx *= fric; pl.vy *= fric;
+    if (Math.hypot(pl.vx, pl.vy) < 2) { pl.vx = 0; pl.vy = 0; }
   }
-  const nx = clamp(state.player.x + vx * dt, 24, W - 24);
-  const ny = clamp(state.player.y + vy * dt, 24, H - 24);
-  if (canWalk(nx, state.player.y)) state.player.x = nx;
-  if (canWalk(state.player.x, ny)) state.player.y = ny;
-  if (state.player.invuln > 0) state.player.invuln -= dt;
+  const nx = clamp(pl.x + (pl.vx + pushX) * dt, 26, W - 26);
+  const ny = clamp(pl.y + (pl.vy + pushY) * dt, 26, H - 26);
+  if (canWalk(nx, pl.y)) pl.x = nx; else pl.vx = 0;
+  if (canWalk(pl.x, ny)) pl.y = ny; else pl.vy = 0;
+  if (pl.invuln > 0) pl.invuln -= dt;
 
   // Hazards update (every hazard telegraphs for 1.5s before acting)
   for (const h of state.hazards) {
@@ -779,21 +826,23 @@ function update(dt) {
     }
   }
 
-  // Footprints fade & circle collision
+  // Footprints fade & generous pickup / 0.5s dwell wrong-print check
   let steppedCorrectThisFrame = false;
   const activeTr = state.trails[state.activeTrail];
   if (activeTr && !activeTr.done) {
     while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
     const p = activeTr.prints[activeTr.nextIdx];
     const tElapsed = state.elapsed - activeTr.startTime;
-    if (p && !p.stepped && tElapsed >= p.appearAt && dist(state.player.x, state.player.y, p.x, p.y) < df.hitR) {
+    if (p && !p.stepped && tElapsed >= p.appearAt && dist(pl.x, pl.y, p.x, p.y) < df.hitR) {
       p.stepped = true;
+      p.wrongDwell = 0;
       activeTr.nextIdx++;
       while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
       state.score += 20;
+      state.idlePrintTimer = 0;
       steppedCorrectThisFrame = true;
       beep(440 + activeTr.nextIdx * 35, 0.08);
-      spawnParticles(p.x, p.y, '#b6e37a', 8);
+      spawnParticles(p.x, p.y, '#b6e37a', 10);
       if (activeTr.nextIdx >= activeTr.prints.length) openQuiz();
     }
   }
@@ -807,10 +856,18 @@ function update(dt) {
       if (tIdx === state.activeTrail && lv.special?.printLife && !p.stepped && pIdx >= trail.nextIdx) {
         p.fadeTimer += dt;
       }
-      if (!steppedCorrectThisFrame && !p.stepped && state.player.invuln <= 0 && p.hitCd <= 0 &&
-          dist(state.player.x, state.player.y, p.x, p.y) < df.hitR) {
-        p.hitCd = 1.1;
-        damagePlayer(tIdx !== state.activeTrail ? 'Stepped on the wrong animal trail!' : 'Skipped a footprint out of order!');
+      const touchingWrong = !steppedCorrectThisFrame && !p.stepped && dist(pl.x, pl.y, p.x, p.y) < df.hitR * 0.78;
+      if (touchingWrong && pl.invuln <= 0 && p.hitCd <= 0) {
+        if (p.wrongDwell === 0) beep(195, 0.05, 'sine', 0.04);
+        p.wrongDwell += dt;
+        state.wrongFlash = Math.max(state.wrongFlash, 0.2);
+        if (p.wrongDwell >= 0.5) {
+          p.wrongDwell = 0;
+          p.hitCd = 1.2;
+          damagePlayer(tIdx !== state.activeTrail ? 'Stepped on the wrong animal trail!' : 'Skipped a footprint out of order!');
+        }
+      } else {
+        p.wrongDwell = Math.max(0, p.wrongDwell - dt * 2.5);
       }
     });
   });
@@ -820,7 +877,7 @@ function update(dt) {
 
 function drawDestination(key, d) {
   const [x, y] = d.pos;
-  ctx.save(); ctx.translate(x, y);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1.4, 1.4);
   if (key === 'water') {
     ctx.fillStyle = '#3b8ec4'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 24, 0.1, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#9dd4f5'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(-4, -2, 18, 11, 0.1, 0, Math.PI * 2); ctx.stroke();
@@ -836,9 +893,9 @@ function drawDestination(key, d) {
     ctx.fillStyle = '#634821'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f2e8cf'; ctx.beginPath(); ctx.ellipse(-4, -1, 4, 5, 0.2, 0, Math.PI * 2); ctx.ellipse(4, 2, 4, 5, -0.2, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(20, 28, 20, 0.78)'; ctx.fillRect(-46, 22, 92, 16);
-  ctx.fillStyle = '#f3ebd9'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(d.name, 0, 33);
+  ctx.fillStyle = 'rgba(20, 28, 20, 0.82)'; ctx.fillRect(-46, 22, 92, 15);
+  ctx.fillStyle = '#f3ebd9'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(d.name, 0, 32);
   ctx.restore();
 }
 
@@ -922,16 +979,21 @@ function draw() {
       const isLastQuiz = showFullQuiz && pIdx === tr.prints.length - 1;
       const isReplayHead = state.replay && isActive && Math.floor(state.replay.timer / 0.24) === pIdx;
       const isNext = !showFullQuiz && isActive && pIdx === tr.nextIdx;
-      const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.18 : 1;
-      const glow = (isLastQuiz || isReplayHead || (isNext && (lv.special?.highlightNext || pIdx === 0))) ? '#ffe066' : null;
+      const hintGlow = isNext && state.idlePrintTimer >= 5.0;
+      const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.16 : 1;
+      const glow = (isLastQuiz || isReplayHead || hintGlow || (isNext && (lv.special?.highlightNext || pIdx === 0))) ? '#ffe066' : null;
       if (glow) {
-        ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 17 * pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 26 * pulse, 0, Math.PI * 2); ctx.stroke();
       }
-      drawPrintShape(ctx, tr.animal, p.x, p.y, p.angle, alpha, pulse * 1.15, glow);
+      if (p.wrongDwell > 0) {
+        ctx.strokeStyle = '#ff5247'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(p.wrongDwell / 0.5, 0, 1)); ctx.stroke();
+      }
+      drawPrintShape(ctx, tr.animal, p.x, p.y, p.angle, alpha, pulse * 2.25, glow);
       if (!showFullQuiz && isActive && pIdx === 0 && !p.stepped) {
-        ctx.fillStyle = '#ffe066'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('START', p.x, p.y - 19);
+        ctx.fillStyle = '#ffe066'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('START', p.x, p.y - 30);
       }
     });
   });
@@ -947,17 +1009,18 @@ function draw() {
       ctx.closePath(); ctx.fill();
     }
     ctx.rotate(h.angle);
+    ctx.scale(1.75, 1.75);
     ctx.fillStyle = '#4f4640'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 10, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#362f2b'; ctx.beginPath(); ctx.arc(11, 0, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffcc4d'; ctx.fillRect(13, -3, 2, 2); ctx.fillRect(13, 1, 2, 2);
     ctx.restore();
-    if (h.telegraph > 0) drawTelegraph(h.x, h.y - 22, h.telegraph);
-    else if (h.alertTimer > 0) drawTelegraph(h.x, h.y - 24, 1.5 - h.alertTimer, '#ff4d4d');
+    if (h.telegraph > 0) drawTelegraph(h.x, h.y - 30, h.telegraph);
+    else if (h.alertTimer > 0) drawTelegraph(h.x, h.y - 32, 1.5 - h.alertTimer, '#ff4d4d');
   }
 
   // Player Ranger
   if (pl.invuln <= 0 || Math.floor(pl.invuln * 12) % 2 === 0) {
-    ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle);
+    ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle); ctx.scale(1.75, 1.75);
     const bob = Math.sin(pl.walk) * 2;
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 4, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#3c6e3b'; ctx.beginPath(); ctx.arc(-3, bob, 11, 0, Math.PI * 2); ctx.fill();
@@ -1038,6 +1101,31 @@ function draw() {
       ctx.fillText(`WIND GUST ${h.dirX > 0 ? '→' : '←'}`, W / 2, 74);
     }
   }
+
+  // 5-second idle arrow hint pointing to next print
+  const activeTr = state.trails[state.activeTrail];
+  if (state.mode === 'PLAYING' && !state.quiz && state.idlePrintTimer >= 5.0 && activeTr && !activeTr.done) {
+    const np = activeTr.prints[activeTr.nextIdx];
+    if (np) {
+      const a = Math.atan2(np.y - pl.y, np.x - pl.x);
+      ctx.save();
+      ctx.translate(pl.x + Math.cos(a) * 40, pl.y + Math.sin(a) * 40);
+      ctx.rotate(a);
+      ctx.globalAlpha = 0.75 + Math.sin(state.elapsed * 6) * 0.25;
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Brief red flash feedback on wrong print graze
+  if (state.wrongFlash > 0) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(235, 58, 48, ${clamp(state.wrongFlash * 3, 0, 0.7)})`;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+    ctx.restore();
+  }
 }
 
 function drawTelegraph(x, y, rem, col = '#ffbe3d') {
@@ -1064,8 +1152,12 @@ window.addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyM') ui.btnMute.click();
+  if (e.code === 'KeyG') toggleGuide();
 });
 window.addEventListener('keyup', e => state.keys[e.code] = false);
+window.addEventListener('resize', resizeCanvas);
+ui.btnGuide.onclick = () => toggleGuide();
+ui.btnGuideClose.onclick = () => toggleGuide(false);
 ui.btnPause.onclick = togglePause;
 ui.btnMute.onclick = () => { state.muted = !state.muted; ui.btnMute.textContent = state.muted ? '🔇' : '🔊'; };
 ui.btnRestart.onclick = () => {
@@ -1074,6 +1166,27 @@ ui.btnRestart.onclick = () => {
   else { state.score = 0; state.lives = DIFFS[state.diff].lives; startLevel(0); }
 };
 
+if (window.matchMedia?.('(pointer: coarse)').matches) ui.touchControls?.classList.remove('hidden');
+window.addEventListener('touchstart', () => ui.touchControls?.classList.remove('hidden'), { once: true, passive: true });
+if (ui.touchJoystick) {
+  const moveJoy = t => {
+    const r = ui.touchJoystick.getBoundingClientRect();
+    const dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+    const maxR = 36, d = Math.hypot(dx, dy), c = Math.min(d, maxR) / (d || 1);
+    const kx = dx * c, ky = dy * c;
+    state.joy.x = kx / maxR; state.joy.y = ky / maxR;
+    ui.joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+  };
+  const endJoy = () => { state.joy.x = 0; state.joy.y = 0; ui.joyKnob.style.transform = 'translate(0,0)'; };
+  ui.touchJoystick.addEventListener('touchstart', e => { e.preventDefault(); moveJoy(e.touches[0]); }, { passive: false });
+  ui.touchJoystick.addEventListener('touchmove', e => { e.preventDefault(); moveJoy(e.touches[0]); }, { passive: false });
+  ui.touchJoystick.addEventListener('touchend', endJoy);
+  ui.touchJoystick.addEventListener('touchcancel', endJoy);
+  ui.touchSprint.addEventListener('touchstart', e => { e.preventDefault(); state.joy.sprint = true; ui.touchSprint.classList.add('active'); }, { passive: false });
+  ui.touchSprint.addEventListener('touchend', () => { state.joy.sprint = false; ui.touchSprint.classList.remove('active'); });
+}
+
 buildLevel(0);
 renderMenu();
+resizeCanvas();
 requestAnimationFrame(loop);

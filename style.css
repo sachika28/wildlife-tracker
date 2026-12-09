@@ -11,26 +11,23 @@
   --border: #3a4f3c;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   background: var(--bg);
   color: #edf2eb;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 10px;
+  overflow: hidden;
   user-select: none;
 }
 
 #app {
-  width: 1020px;
-  max-width: 100%;
+  width: 100vw;
+  height: 100vh;
   background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 
 #hud {
@@ -38,13 +35,14 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 4px 10px;
+  min-height: 36px;
   background: #141d15;
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
-.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hud-left, .hud-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 
 .brand {
   font-weight: 800;
@@ -95,35 +93,37 @@ button:active { transform: scale(0.97); }
 }
 
 #objective-bar {
-  background: #2a3c2c;
-  border-bottom: 1px solid var(--border);
-  padding: 6px 14px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #f6e7c1;
-  display: flex;
-  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
 }
 
 #workspace {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: stretch;
+  overflow: hidden;
 }
 
 #stage-wrap {
   position: relative;
   flex: 1;
-  background: #2c4228;
+  width: 100%;
+  height: 100%;
+  background: #182219;
   display: flex;
   justify-content: center;
   align-items: center;
+  overflow: hidden;
 }
 
 canvas#game {
   display: block;
-  width: 100%;
-  height: auto;
-  max-width: 760px;
 }
 
 .overlay {
@@ -214,14 +214,22 @@ canvas#game {
 }
 
 #field-guide {
-  width: 260px;
-  background: var(--parchment);
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 245px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  background: rgba(243, 235, 217, 0.95);
   color: var(--ink);
-  border-left: 3px solid #6b5335;
-  padding: 12px;
+  border: 2px solid #6b5335;
+  border-radius: 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 8;
 }
 
 #field-guide h2 { font-size: 16px; color: #2b3e26; border-bottom: 2px solid #cbb996; padding-bottom: 4px; }
@@ -265,27 +273,67 @@ canvas#game {
   font-weight: 700;
 }
 
-@media (max-width: 900px) {
-  #workspace { flex-direction: column; }
-  #field-guide { width: 100%; border-left: none; border-top: 3px solid #6b5335; }
-  #guide-animals { flex-direction: row; flex-wrap: wrap; }
-  .guide-item { flex: 1 1 200px; }
+@media (max-width: 820px) {
+  #hud { flex-wrap: wrap; padding: 4px 6px; gap: 4px; }
+  .pill { font-size: 11px; padding: 2px 6px; }
+  #objective-bar { order: 3; width: 100%; padding: 0; font-size: 12px; }
+  #field-guide { width: 210px; }
 }
 
 .quiz-panel {
   background: var(--parchment);
   color: var(--ink);
-  border-top: 3px solid #6b5335;
-  padding: 10px 14px;
+  border-top: 2px solid #6b5335;
+  padding: 6px 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
-.quiz-col { display: flex; flex-direction: column; gap: 4px; }
-.quiz-col .choice-grid { margin: 2px 0; justify-content: flex-start; }
-.quiz-col .quiz-label { margin-top: 0; text-align: left; }
-.quiz-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.quiz-hint { width: 100%; font-size: 12px; font-weight: 700; color: #9b3a1d; background: #f8dfb8; border: 1px solid #d9822b; border-radius: 5px; padding: 5px 9px; }
-.btn-sec { background: #cbb894; color: var(--ink); font-weight: 700; padding: 8px 12px; font-size: 13px; }
+.quiz-panel .choice-btn { padding: 4px 9px; font-size: 12px; }
+.quiz-panel .btn-primary, .quiz-panel .btn-sec { padding: 6px 11px; font-size: 12px; }
+.quiz-col { display: flex; flex-direction: column; gap: 2px; }
+.quiz-col .choice-grid { margin: 2px 0; justify-content: flex-start; gap: 5px; }
+.quiz-col .quiz-label { margin-top: 0; text-align: left; font-size: 11px; }
+.quiz-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.quiz-hint { width: 100%; font-size: 12px; font-weight: 700; color: #9b3a1d; background: #f8dfb8; border: 1px solid #d9822b; border-radius: 5px; padding: 4px 8px; }
+.btn-sec { background: #cbb894; color: var(--ink); font-weight: 700; padding: 6px 11px; font-size: 12px; }
+
+#touch-controls {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  z-index: 9;
+  touch-action: none;
+}
+#touch-joystick {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(20, 30, 22, 0.55);
+  border: 2px solid rgba(243, 235, 217, 0.55);
+  position: relative;
+}
+#joy-knob {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(217, 130, 43, 0.85);
+  border: 2px solid #f3ebd9;
+  position: absolute;
+  left: 26px;
+  top: 26px;
+  pointer-events: none;
+}
+#touch-sprint {
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(20, 30, 22, 0.72);
+  border: 2px solid #d9822b;
+}
+#touch-sprint.active { background: #d9822b; color: #1c140c; }
