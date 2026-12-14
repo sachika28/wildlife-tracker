@@ -327,6 +327,7 @@ const state = {
   hintsUsed: 0,
   hintCounted: false,
   lastStars: 0,
+  levelStartScore: 0,
   wrongFlash: 0,
   shakeTime: 0,
   quiz: null,
@@ -581,6 +582,7 @@ function buildLevel(idx) {
   const lv = LEVELS[idx];
   const df = DIFFS[state.diff];
   state.levelIdx = idx;
+  state.levelStartScore = state.score;
   state.timer = Math.round(lv.timer * df.timeMul);
   state.elapsed = 0;
   state.idlePrintTimer = 0;
@@ -807,8 +809,10 @@ function renderLevelSelect() {
   const lvlBtns = LEVELS.map((lv, idx) => {
     const locked = lv.id > state.progress.unlocked;
     const st = state.progress.stars[lv.id] || 0;
+    const best = state.progress.best[lv.id] || 0;
     const badge = locked ? '🔒' : (st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '▶');
-    return `<button class="lvl-btn ${locked ? 'locked' : ''}" data-lvl="${idx}" ${locked ? 'disabled' : ''}><strong><span>Lv ${lv.id}: ${lv.name}</span><span style="color:#b87414">${badge}</span></strong><span>${lv.newMechanic}</span></button>`;
+    const sub = best ? `${lv.newMechanic} • Best: ${best}` : lv.newMechanic;
+    return `<button class="lvl-btn ${locked ? 'locked' : ''}" data-lvl="${idx}" ${locked ? 'disabled' : ''}><strong><span>Lv ${lv.id}: ${lv.name}</span><span style="color:#b87414">${badge}</span></strong><span>${sub}</span></button>`;
   }).join('');
   showOverlay(`
     <h2>Choose Level</h2>
@@ -913,9 +917,11 @@ function openQuiz() {
           const stars = calcStars(lv);
           state.lastStars = stars;
           state.progress.stars[lv.id] = Math.max(state.progress.stars[lv.id] || 0, stars);
-          saveProgress();
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
+          const lvlScore = state.score - state.levelStartScore;
+          state.progress.best[lv.id] = Math.max(state.progress.best[lv.id] || 0, lvlScore);
+          saveProgress();
           const fact = ANIMALS[tr.animal].fact;
           const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
           if (state.levelIdx + 1 < LEVELS.length) {
@@ -923,7 +929,7 @@ function openQuiz() {
             showOverlay(`
               <h2>Level ${lv.id} Complete!</h2>
               <p style="font-size:1.5rem;color:#d9822b;letter-spacing:0.2rem;margin-bottom:0.35rem">${starStr}</p>
-              <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Total Score: <b>${state.score}</b></p>
+              <p>Time Bonus: <b>+${timeBonus}</b> &nbsp;|&nbsp; Level Score: <b>${lvlScore}</b> (Best: ${state.progress.best[lv.id]})</p>
               <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
               <div class="menu-actions">
                 <button class="btn-primary" id="act-next">Next Level</button>
