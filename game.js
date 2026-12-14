@@ -324,6 +324,9 @@ const state = {
   ambient: [],
   elapsed: 0,
   idlePrintTimer: 0,
+  hintsUsed: 0,
+  hintCounted: false,
+  lastStars: 0,
   wrongFlash: 0,
   shakeTime: 0,
   quiz: null,
@@ -581,6 +584,8 @@ function buildLevel(idx) {
   state.timer = Math.round(lv.timer * df.timeMul);
   state.elapsed = 0;
   state.idlePrintTimer = 0;
+  state.hintsUsed = 0;
+  state.hintCounted = false;
   state.wrongFlash = 0;
   state.quiz = null;
   state.replay = null;
@@ -684,6 +689,15 @@ function loadSettings() {
     const raw = localStorage.getItem('wildlife_settings');
     if (raw) Object.assign(state.settings, JSON.parse(raw));
   } catch {}
+}
+
+function calcStars(lv) {
+  const maxT = lv.timer * DIFFS[state.diff].timeMul;
+  const maxL = DIFFS[state.diff].lives;
+  let stars = 1;
+  if (state.timer >= maxT * 0.28 && state.lives >= Math.max(1, maxL - 1)) stars++;
+  if (state.timer >= maxT * 0.45 && state.lives >= maxL && state.hintsUsed === 0) stars++;
+  return stars;
 }
 
 function saveProgress() {
@@ -888,11 +902,15 @@ function openQuiz() {
         if (state.activeTrail + 1 < state.trails.length) {
           state.activeTrail++;
           state.idlePrintTimer = 0;
+          state.hintCounted = false;
           if (!lv.special?.overlap) state.trails[state.activeTrail].startTime = state.elapsed;
           state.player.invuln = 1.0;
           updateHUD();
         } else {
           state.progress.unlocked = Math.max(state.progress.unlocked, Math.min(LEVELS.length, lv.id + 1));
+          const stars = calcStars(lv);
+          state.lastStars = stars;
+          state.progress.stars[lv.id] = Math.max(state.progress.stars[lv.id] || 0, stars);
           saveProgress();
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
@@ -930,6 +948,7 @@ function openQuiz() {
         }
       } else if (lv.special?.tutorial) {
         state.quiz.retried = true;
+        state.hintsUsed++;
         const aHint = state.quiz.animal !== tr.animal ? `Look for: ${ANIMALS[tr.animal].clue}.` : '';
         const dHint = state.quiz.dest !== tr.dest ? `Follow the pulsing final print to the nearby ${DESTS[tr.dest].name}.` : '';
         state.quiz.hint = `Hint (retry for half points): ${[aHint, dHint].filter(Boolean).join(' ')}`;
@@ -1021,6 +1040,10 @@ function update(dt) {
 
   state.elapsed += dt;
   state.idlePrintTimer += dt;
+  if (state.settings.hints && state.idlePrintTimer >= 5.0 && !state.hintCounted) {
+    state.hintCounted = true;
+    state.hintsUsed++;
+  }
   if (state.wrongFlash > 0) state.wrongFlash = Math.max(0, state.wrongFlash - dt);
   if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
   state.timer -= dt;
@@ -1130,6 +1153,7 @@ function update(dt) {
       while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
       state.score += 20;
       state.idlePrintTimer = 0;
+      state.hintCounted = false;
       steppedCorrectThisFrame = true;
       beep(440 + activeTr.nextIdx * 35, 0.08);
       spawnParticles(p.x, p.y, '#b6e37a', 10);
