@@ -317,6 +317,7 @@ const state = {
   stones: [],
   decor: [],
   particles: [],
+  ambient: [],
   elapsed: 0,
   idlePrintTimer: 0,
   wrongFlash: 0,
@@ -1291,6 +1292,27 @@ function draw() {
     ctx.fillStyle = p.color;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
+  for (const a of state.ambient) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.fillStyle = a.color;
+    if (th.particle === 'firefly') {
+      ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(state.elapsed * 3 + a.phase));
+      ctx.shadowColor = a.color; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(0, 0, a.r, 0, Math.PI * 2); ctx.fill();
+    } else if (th.particle === 'sand') {
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(-a.r * 2, -0.7, a.r * 4, 1.5);
+    } else if (th.particle === 'snow') {
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(0, 0, a.r, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.globalAlpha = 0.6;
+      ctx.rotate(a.phase + state.elapsed);
+      ctx.beginPath(); ctx.ellipse(0, 0, a.r * 1.6, a.r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
   ctx.globalAlpha = 1;
 
   // Rain visuals
@@ -1390,9 +1412,33 @@ function drawTelegraph(x, y, rem, col = '#ffbe3d') {
   ctx.restore();
 }
 
+function updateAmbient(dt) {
+  const th = getTheme();
+  const cols = th.particleColors || ['#ffffff'];
+  while (state.ambient.length < 24) {
+    state.ambient.push({
+      x: rand(0, W), y: rand(0, H),
+      r: rand(1.8, 3.6), phase: rand(0, Math.PI * 2),
+      vx: th.particle === 'sand' ? rand(45, 95) : th.particle === 'firefly' ? rand(-16, 16) : rand(-14, 14),
+      vy: th.particle === 'sand' ? rand(-8, 12) : th.particle === 'firefly' ? rand(-16, 16) : rand(14, 34),
+      color: cols[Math.floor(Math.random() * cols.length)]
+    });
+  }
+  if (state.ambient.length > 24) state.ambient.length = 24;
+  for (const a of state.ambient) {
+    a.x += (a.vx + (th.particle === 'leaf' ? Math.sin(state.elapsed * 2 + a.phase) * 12 : 0)) * dt;
+    a.y += a.vy * dt;
+    if (a.x > W + 10) a.x = -10;
+    if (a.x < -10) a.x = W + 10;
+    if (a.y > H + 10) a.y = -10;
+    if (a.y < -10) a.y = H + 10;
+  }
+}
+
 function loop(ts) {
   const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0);
   state.lastTime = ts;
+  updateAmbient(dt);
   update(dt);
   draw();
   requestAnimationFrame(loop);
