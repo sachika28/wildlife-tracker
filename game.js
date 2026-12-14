@@ -280,6 +280,21 @@ const LEVELS = [
     hazards: [],
     timer: 115,
     special: { branch: true, overlap: true, winding: 0.5 }
+  },
+  {
+    id: 12,
+    name: 'False Scent',
+    newMechanic: 'Decoy prints from another animal cross the trail',
+    desc: 'Another animal walked right across your trail! Check print shapes carefully before stepping.',
+    trails: 2,
+    animals: ['fox', 'wolf', 'lynx'],
+    trailLength: 8,
+    fadeTime: 0.24,
+    hazards: [
+      { type: 'predator', speed: 84, coneAngle: 0.7, coneRange: 132 }
+    ],
+    timer: 125,
+    special: { decoy: true, overlap: true, winding: 0.6 }
   }
 ];
 
@@ -652,6 +667,19 @@ function generateTrails(lv, stones) {
         const by = clamp(fp.y + Math.sin(bAng) * k * 48, 54, H - 54);
         if (prints.every(pr => dist(bx, by, pr.x, pr.y) >= 44) && !(isRiver && bx > 332 && bx < 428)) {
           decoys.push({ x: bx, y: by, angle: bAng, animal: bAnimal, appearAt: fp.appearAt + k * 0.2, hitCd: 0, wrongDwell: 0 });
+        }
+      }
+    }
+    if (lv.special?.decoy) {
+      const mid = prints[Math.floor(prints.length * 0.5)];
+      const dAng = mid.angle + Math.PI / 2;
+      const dAnimal = lv.animals.find(a => a !== animal) || animal;
+      for (let k = -2; k <= 2; k++) {
+        if (k === 0) continue;
+        const bx = clamp(mid.x + Math.cos(dAng) * k * 46, 54, W - 54);
+        const by = clamp(mid.y + Math.sin(dAng) * k * 46, 54, H - 54);
+        if (prints.every(pr => dist(bx, by, pr.x, pr.y) >= 44)) {
+          decoys.push({ x: bx, y: by, angle: dAng, animal: dAnimal, appearAt: mid.appearAt + Math.abs(k) * 0.18, hitCd: 0, wrongDwell: 0 });
         }
       }
     }
