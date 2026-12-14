@@ -614,7 +614,7 @@ function generateTrails(lv, stones) {
         if (isRiver && px > 332 && px < 428) px = px < 380 ? 326 : 434;
       }
       const erased = !!lv.special?.rainGap && (i === Math.floor(lv.trailLength * 0.4) || i === Math.floor(lv.trailLength * 0.4) + 1);
-      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, fadeTimer: 0, hitCd: 0, wrongDwell: 0, erased };
+      const p = { x: px, y: py, angle: ang, appearAt: i * lv.fadeTime, stepped: false, stamp: 0, fadeTimer: 0, hitCd: 0, wrongDwell: 0, erased };
       prints.push(p);
       allPoints.push(p);
     }
@@ -1247,6 +1247,7 @@ function update(dt) {
     const tElapsed = state.elapsed - activeTr.startTime;
     if (p && !p.stepped && tElapsed >= p.appearAt && dist(pl.x, pl.y, p.x, p.y) < df.hitR) {
       p.stepped = true;
+      p.stamp = 0.45;
       p.wrongDwell = 0;
       activeTr.nextIdx++;
       while (activeTr.nextIdx < activeTr.prints.length && activeTr.prints[activeTr.nextIdx].erased) activeTr.nextIdx++;
@@ -1265,6 +1266,7 @@ function update(dt) {
     const tElapsed = state.elapsed - trail.startTime;
     trail.prints.forEach((p, pIdx) => {
       if (p.hitCd > 0) p.hitCd -= dt;
+      if (p.stamp > 0) p.stamp = Math.max(0, p.stamp - dt);
       if (tElapsed < p.appearAt || p.erased) return;
       if (tIdx === state.activeTrail && lv.special?.printLife && !p.stepped && pIdx >= trail.nextIdx) {
         p.fadeTimer += dt;
@@ -1436,8 +1438,13 @@ function draw() {
       const isReplayHead = state.replay && isActive && Math.floor(state.replay.timer / 0.24) === pIdx;
       const isNext = !showFullQuiz && isActive && pIdx === tr.nextIdx;
       const hintGlow = state.settings.hints && isNext && state.idlePrintTimer >= 5.0;
-      const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.16 : 1;
+      const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.16 : p.stamp > 0 ? 1 + (p.stamp / 0.45) * 0.35 : 1;
       const glow = (isLastQuiz || isReplayHead || hintGlow || (isNext && ((state.settings.hints && lv.special?.highlightNext) || pIdx === 0))) ? '#ffe066' : null;
+      if (p.stamp > 0) {
+        const t = 1 - p.stamp / 0.45;
+        ctx.strokeStyle = `rgba(182, 227, 122, ${(1 - t) * 0.9})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 16 + t * 28, 0, Math.PI * 2); ctx.stroke();
+      }
       if (glow) {
         ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, 26 * pulse, 0, Math.PI * 2); ctx.stroke();
