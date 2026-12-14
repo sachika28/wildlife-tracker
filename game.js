@@ -68,6 +68,23 @@ const THEMES = {
     },
     particle: 'snow',
     particleColors: ['#ffffff', '#e3f3fc', '#cbe6f7']
+  },
+  jungle: {
+    label: 'Jungle',
+    ground: '#2d5c32',
+    patch: '#214826',
+    decorColor: '#489644',
+    decorStyle: 'jungle',
+    treeOuter: '#173d1c',
+    treeInner: '#2e7032',
+    landmarks: {
+      water: '#2b8f9e', waterRing: '#88e3eb', lily: '#48b058',
+      den: '#5e4934', denCave: '#1a120b',
+      feeding: '#3c8532', berry: '#f05a47',
+      nest: '#8f6b2e', nestInner: '#4f3817', egg: '#f2edd7'
+    },
+    particle: 'leaf',
+    particleColors: ['#43a047', '#7cb342', '#aed581']
   }
 };
 
@@ -1123,6 +1140,10 @@ function draw() {
       } else if (th.decorStyle === 'arctic') {
         ctx.fillStyle = th.decorColor;
         ctx.beginPath(); ctx.ellipse(d.x, d.y, 10 * d.s, 4 * d.s, 0.1, 0, Math.PI * 2); ctx.fill();
+      } else if (th.decorStyle === 'jungle') {
+        ctx.fillStyle = th.decorColor;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 8 * d.s, 4 * d.s, 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(d.x + 5 * d.s, d.y - 3 * d.s, 6 * d.s, 3 * d.s, -0.4, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.strokeStyle = th.decorColor; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
@@ -1223,6 +1244,11 @@ function draw() {
       } else if (th.decorStyle === 'arctic') {
         ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 1.15, d.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.ellipse(d.x - 2, d.y - 3, d.r * 0.85, d.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (th.decorStyle === 'jungle') {
+        ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 1.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#5da84e'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y + d.r * 0.6); ctx.quadraticCurveTo(d.x + 6, d.y + d.r * 1.3, d.x - 2, d.y + d.r * 1.7); ctx.stroke();
       } else {
         ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
