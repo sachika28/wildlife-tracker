@@ -461,10 +461,16 @@ function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function rand(lo, hi) { return lo + Math.random() * (hi - lo); }
 
+const MAX_PARTICLES = 90;
+function addParticle(p) {
+  if (state.particles.length >= MAX_PARTICLES) state.particles.shift();
+  state.particles.push(p);
+}
+
 function spawnParticles(x, y, color, count = 10) {
   for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2), s = rand(30, 110);
-    state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, color, r: rand(2, 4.5) });
+    addParticle({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, color, r: rand(2, 4.5) });
   }
 }
 
@@ -1197,7 +1203,7 @@ function update(dt) {
     if (h.type === 'wind') {
       if (h.active > 0) {
         h.active -= dt;
-        if (Math.random() < 0.45) state.particles.push({ x: h.dirX > 0 ? 10 : W - 10, y: rand(30, H - 30), vx: h.dirX * 360, vy: h.dirY * 140, life: 0.9, max: 0.9, color: '#d7ecf5', r: 2 });
+        if (Math.random() < 0.45) addParticle({ x: h.dirX > 0 ? 10 : W - 10, y: rand(30, H - 30), vx: h.dirX * 360, vy: h.dirY * 140, life: 0.9, max: 0.9, color: '#d7ecf5', r: 2 });
       } else if (h.telegraph > 0) {
         h.telegraph -= dt;
         if (h.telegraph <= 0) { h.active = h.duration; beep(320, 0.2, 'triangle', 0.07); }
