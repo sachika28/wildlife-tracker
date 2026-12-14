@@ -400,13 +400,11 @@ const state = {
   idlePrintTimer: 0,
   hintsUsed: 0,
   hintCounted: false,
-  lastStars: 0,
   levelStartScore: 0,
   wrongFlash: 0,
   shakeTime: 0,
   quiz: null,
   replay: null,
-  overReason: '',
   lastTime: 0,
   view: { cw: W, ch: H, dpr: 1, scale: 1, offX: 0, offY: 0 }
 };
@@ -808,7 +806,7 @@ function buildLevel(idx) {
 function updateHUD() {
   const lv = LEVELS[state.levelIdx];
   const tr = state.trails[state.activeTrail];
-  ui.level.textContent = `Lv ${lv.id}/15`;
+  ui.level.textContent = `Lv ${lv.id}/${LEVELS.length}`;
   ui.trail.textContent = `Trail ${state.activeTrail + 1}/${lv.trails}`;
   ui.lives.textContent = '♥'.repeat(Math.max(0, state.lives)) || '—';
   ui.score.textContent = `Score: ${state.score}`;
@@ -1131,7 +1129,6 @@ function openQuiz() {
           AudioMgr.playClear();
           state.progress.unlocked = Math.max(state.progress.unlocked, Math.min(LEVELS.length, lv.id + 1));
           const stars = calcStars(lv);
-          state.lastStars = stars;
           state.progress.stars[lv.id] = Math.max(state.progress.stars[lv.id] || 0, stars);
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
@@ -1203,7 +1200,6 @@ function damagePlayer(reason) {
     ui.quizPanel.classList.add('hidden');
     resizeCanvas();
     state.mode = 'OVER';
-    state.overReason = reason;
     recordHighScore();
     showOverlay(`
       <h2 style="color:#a33128">Trail Lost</h2>
