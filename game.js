@@ -428,7 +428,8 @@ const AudioMgr = {
       o.connect(g); g.connect(this.master);
       o.start(t); o.stop(t + dur);
     } catch {}
-  }
+  },
+  playStep() { this.tone(110 + Math.random() * 28, 0.045, 'triangle', 0.025); }
 };
 
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -632,7 +633,7 @@ function buildLevel(idx) {
   const p0 = state.trails[0].prints[0];
   let px = clamp(p0.x + (p0.x < W / 2 ? -42 : 42), 40, W - 40);
   if (lv.special?.river && px > 330 && px < 430) px = p0.x < W / 2 ? 315 : 445;
-  state.player = { x: px, y: clamp(p0.y, 40, H - 40), vx: 0, vy: 0, angle: 0, walk: 0, invuln: 0 };
+  state.player = { x: px, y: clamp(p0.y, 40, H - 40), vx: 0, vy: 0, angle: 0, walk: 0, lastStep: 0, invuln: 0 };
 
   state.hazards = [];
   for (const h of lv.hazards) {
@@ -1155,6 +1156,8 @@ function update(dt) {
     pl.vy += (iy * maxSpeed - pl.vy) * blend;
     pl.angle = Math.atan2(iy, ix);
     pl.walk += dt * (sprinting ? 16 : 11);
+    const step = Math.floor(pl.walk / Math.PI);
+    if (step > (pl.lastStep || 0)) { pl.lastStep = step; AudioMgr.playStep(); }
   } else {
     const fric = Math.exp(-11 * dt);
     pl.vx *= fric; pl.vy *= fric;
