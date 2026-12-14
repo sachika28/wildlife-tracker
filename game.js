@@ -309,6 +309,7 @@ const state = {
   timer: 0,
   muted: false,
   settings: { volume: 0.8, shake: true, largeText: false, highContrast: false, hints: true },
+  progress: { unlocked: 1, stars: {}, best: {}, highScores: { easy: [], normal: [], hard: [] } },
   prevMode: null,
   guideOpen: true,
   keys: {},
@@ -775,9 +776,10 @@ function renderLevelSelect() {
   ui.quizPanel.classList.add('hidden');
   updateHUD();
   resizeCanvas();
-  const lvlBtns = LEVELS.map((lv, idx) =>
-    `<button class="lvl-btn" data-lvl="${idx}"><strong>Lv ${lv.id}: ${lv.name}</strong><span>${lv.newMechanic}</span></button>`
-  ).join('');
+  const lvlBtns = LEVELS.map((lv, idx) => {
+    const locked = lv.id > state.progress.unlocked;
+    return `<button class="lvl-btn ${locked ? 'locked' : ''}" data-lvl="${idx}" ${locked ? 'disabled' : ''}><strong><span>Lv ${lv.id}: ${lv.name}</span><span>${locked ? '🔒' : '▶'}</span></strong><span>${lv.newMechanic}</span></button>`;
+  }).join('');
   showOverlay(`
     <h2>Choose Level</h2>
     <p style="font-size:0.82rem;margin-bottom:0.4rem">Difficulty: <b>${DIFFS[state.diff].label}</b> (${DIFFS[state.diff].lives} hearts)</p>

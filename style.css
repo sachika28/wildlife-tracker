@@ -124,8 +124,9 @@ button:active { transform: scale(0.97); }
   flex-direction: column;
   gap: 0.08rem;
 }
-.lvl-btn strong { font-size: 0.8rem; color: #223220; }
+.lvl-btn strong { font-size: 0.8rem; color: #223220; display: flex; justify-content: space-between; gap: 0.3rem; }
 .lvl-btn span { font-size: 0.68rem; color: #544938; line-height: 1.2; }
+.lvl-btn.locked { opacity: 0.55; cursor: not-allowed; background: #d2c5ac; }
 
 .settings-list {
   display: flex;
