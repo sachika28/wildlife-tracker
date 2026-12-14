@@ -432,7 +432,8 @@ const AudioMgr = {
   playStep() { this.tone(110 + Math.random() * 28, 0.045, 'triangle', 0.025); },
   playCorrect() { this.tone(523, 0.09, 'sine', 0.08, 0); this.tone(659, 0.09, 'sine', 0.08, 0.07); this.tone(784, 0.14, 'sine', 0.09, 0.14); },
   playWrong() { this.tone(240, 0.12, 'sawtooth', 0.08, 0); this.tone(165, 0.18, 'sawtooth', 0.09, 0.1); },
-  playWarn() { this.tone(720, 0.07, 'triangle', 0.075, 0); this.tone(860, 0.09, 'triangle', 0.075, 0.09); }
+  playWarn() { this.tone(720, 0.07, 'triangle', 0.075, 0); this.tone(860, 0.09, 'triangle', 0.075, 0.09); },
+  playClear() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.085, i * 0.09)); }
 };
 
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -977,6 +978,7 @@ function openQuiz() {
           state.player.invuln = 1.0;
           updateHUD();
         } else {
+          AudioMgr.playClear();
           state.progress.unlocked = Math.max(state.progress.unlocked, Math.min(LEVELS.length, lv.id + 1));
           const stars = calcStars(lv);
           state.lastStars = stars;
