@@ -1678,15 +1678,27 @@ function updateAmbient(dt) {
   }
 }
 
+let rafId = 0;
 function loop(ts) {
+  if (document.hidden) { rafId = 0; return; }
   const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0);
   state.lastTime = ts;
   updateAmbient(dt);
   if (state.mode === 'PLAYING') AudioMgr.tickAmbient(dt, state.theme);
   update(dt);
   draw();
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
+
+document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    state.keys = {};
+  } else if (!rafId) {
+    state.lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+});
 
 window.addEventListener('keydown', e => {
   state.keys[e.code] = true;
@@ -1751,4 +1763,4 @@ applyTheme(state.theme, false);
 buildLevel(0);
 renderMenu();
 resizeCanvas();
-requestAnimationFrame(loop);
+rafId = requestAnimationFrame(loop);
