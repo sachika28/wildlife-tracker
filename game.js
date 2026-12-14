@@ -433,7 +433,24 @@ const AudioMgr = {
   playCorrect() { this.tone(523, 0.09, 'sine', 0.08, 0); this.tone(659, 0.09, 'sine', 0.08, 0.07); this.tone(784, 0.14, 'sine', 0.09, 0.14); },
   playWrong() { this.tone(240, 0.12, 'sawtooth', 0.08, 0); this.tone(165, 0.18, 'sawtooth', 0.09, 0.1); },
   playWarn() { this.tone(720, 0.07, 'triangle', 0.075, 0); this.tone(860, 0.09, 'triangle', 0.075, 0.09); },
-  playClear() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.085, i * 0.09)); }
+  playClear() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.085, i * 0.09)); },
+  ambCd: 0,
+  tickAmbient(dt, themeId) {
+    if (!this.ctx || this.ctx.state !== 'running' || state.muted) return;
+    this.ambCd -= dt;
+    if (this.ambCd > 0) return;
+    this.ambCd = themeId === 'nightSafari' ? 1.4 : 1.9;
+    const banks = {
+      forest: [392, 440, 523, 659],
+      desert: [196, 220, 247],
+      arctic: [784, 880, 1046],
+      jungle: [330, 392, 494, 587],
+      nightSafari: [262, 294, 1180]
+    };
+    const notes = banks[themeId] || banks.forest;
+    const f = notes[Math.floor(Math.random() * notes.length)];
+    this.tone(f, f > 900 ? 0.04 : 0.35, themeId === 'desert' ? 'triangle' : 'sine', 0.015);
+  }
 };
 
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -1641,6 +1658,7 @@ function loop(ts) {
   const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0);
   state.lastTime = ts;
   updateAmbient(dt);
+  if (state.mode === 'PLAYING') AudioMgr.tickAmbient(dt, state.theme);
   update(dt);
   draw();
   requestAnimationFrame(loop);
