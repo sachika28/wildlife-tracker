@@ -947,6 +947,28 @@ function closeSettings() {
   }
 }
 
+function openHelp(fromPause = false) {
+  showOverlay(`
+    <h2>Controls &amp; Help</h2>
+    <div class="settings-list">
+      <div class="setting-row"><span>Move Ranger</span><b>WASD / Arrow Keys (or Touch Joystick)</b></div>
+      <div class="setting-row"><span>Sprint (1.5x)</span><b>Shift</b></div>
+      <div class="setting-row"><span>Field Guide</span><b>G key or Guide button</b></div>
+      <div class="setting-row"><span>Pause / Mute</span><b>P (or Esc) / M</b></div>
+    </div>
+    <p style="font-size:0.82rem;text-align:left">
+      <b>How to Play:</b> Step on footprints strictly in order without dwelling on wrong or decoy prints (0.5s warning grace). Avoid mud slowdowns and predator vision cones. At the trail end, classify the animal and destination using the Field Guide!
+    </p>
+    <div class="menu-actions">
+      <button class="btn-primary" id="act-help-back">Back</button>
+    </div>
+  `);
+  document.getElementById('act-help-back').onclick = () => {
+    if (fromPause) { state.mode = 'PLAYING'; togglePause(); }
+    else renderMenu();
+  };
+}
+
 function renderMenu() {
   state.mode = 'MENU';
   state.quiz = null;
@@ -973,6 +995,7 @@ function renderMenu() {
       <button class="btn-primary" id="act-start">Start Expedition</button>
       <button class="btn-sec" id="act-levels">Choose Level</button>
       <button class="btn-sec" id="act-scores">High Scores</button>
+      <button class="btn-sec" id="act-help">Help</button>
     </div>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
@@ -987,6 +1010,7 @@ function renderMenu() {
   };
   document.getElementById('act-levels').onclick = renderLevelSelect;
   document.getElementById('act-scores').onclick = () => renderHighScores(state.diff);
+  document.getElementById('act-help').onclick = () => openHelp(false);
 }
 
 function renderLevelSelect() {
@@ -1205,11 +1229,13 @@ function togglePause() {
       <p>Take a breather, Ranger.</p>
       <div class="menu-actions">
         <button class="btn-primary" id="act-res">Resume</button>
+        <button class="btn-sec" id="act-phelp">Help</button>
         <button class="btn-sec" id="act-lvls">Levels</button>
         <button class="btn-sec" id="act-home">Home</button>
       </div>
     `);
     document.getElementById('act-res').onclick = togglePause;
+    document.getElementById('act-phelp').onclick = () => openHelp(true);
     document.getElementById('act-lvls').onclick = renderLevelSelect;
     document.getElementById('act-home').onclick = renderMenu;
   } else if (state.mode === 'PAUSED') {
