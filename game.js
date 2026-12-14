@@ -609,7 +609,7 @@ function buildFieldGuide(level) {
     drawPrintShape(mc.getContext('2d'), id, 48, 50, -Math.PI / 2, 1, 3.2);
     const info = document.createElement('div');
     info.className = 'guide-info';
-    info.innerHTML = `<strong>${ANIMALS[id].name}</strong><span>${ANIMALS[id].clue}</span>`;
+    info.innerHTML = `<strong>${ANIMALS[id].name}</strong><span>${ANIMALS[id].clue}</span><em>${ANIMALS[id].fact}</em>`;
     row.append(mc, info);
     ui.guideAnimals.appendChild(row);
   });

@@ -330,6 +330,7 @@ canvas#game {
 }
 .guide-info strong { display: block; font-size: 0.84rem; color: #223220; }
 .guide-info span { font-size: 0.72rem; color: #544938; line-height: 1.25; display: block; }
+.guide-info em { font-size: 0.66rem; color: #6e5a3e; line-height: 1.2; display: block; margin-top: 0.16rem; }
 
 #guide-dests {
   display: grid;
