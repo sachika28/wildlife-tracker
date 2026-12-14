@@ -85,6 +85,26 @@ const THEMES = {
     },
     particle: 'leaf',
     particleColors: ['#43a047', '#7cb342', '#aed581']
+  },
+  nightSafari: {
+    label: 'Night Safari',
+    ground: '#1a222e',
+    patch: '#141a24',
+    decorColor: '#3a4b63',
+    decorStyle: 'night',
+    treeOuter: '#121821',
+    treeInner: '#212d3d',
+    glowPrints: true,
+    printColor: '#7ff7b2',
+    printGlow: '#3be389',
+    landmarks: {
+      water: '#24668f', waterRing: '#76c9f5', lily: '#357a5b',
+      den: '#544a42', denCave: '#0d0f14',
+      feeding: '#2d6346', berry: '#ff6e5e',
+      nest: '#756343', nestInner: '#3b301f', egg: '#eaf2e3'
+    },
+    particle: 'firefly',
+    particleColors: ['#d7ff70', '#8cff9e', '#ffe978']
   }
 };
 
@@ -389,9 +409,11 @@ function drawPrintShape(c, id, x, y, angle, alpha = 1, scale = 1, glow = null) {
   c.rotate(angle + Math.PI / 2);
   c.scale(scale, scale);
   c.globalAlpha = alpha;
-  if (glow) { c.shadowColor = glow; c.shadowBlur = 10; }
-  c.fillStyle = ANIMALS[id].color;
-  c.strokeStyle = '#1f1710';
+  const th = c === ctx ? getTheme() : null;
+  const gCol = glow || (th?.glowPrints ? th.printGlow : null);
+  if (gCol) { c.shadowColor = gCol; c.shadowBlur = glow ? 12 : 9; }
+  c.fillStyle = th?.glowPrints ? th.printColor : ANIMALS[id].color;
+  c.strokeStyle = th?.glowPrints ? '#d9ffe9' : '#1f1710';
   c.lineWidth = 1;
 
   const oval = (ox, oy, rx, ry, rot = 0) => {
