@@ -391,20 +391,48 @@ function toggleGuide(force) {
   resizeCanvas();
 }
 
-let audioCtx = null;
+const AudioMgr = {
+  ctx: null,
+  master: null,
+  init() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.connect(this.ctx.destination);
+        this.syncGain();
+      }
+      return true;
+    } catch { return false; }
+  },
+  resume() {
+    if (!this.init()) return;
+    try { if (this.ctx.state === 'suspended') this.ctx.resume(); } catch {}
+  },
+  syncGain() {
+    if (!this.master || !this.ctx) return;
+    const v = state.muted ? 0 : (state.settings?.volume ?? 0.8);
+    this.master.gain.setValueAtTime(v, this.ctx.currentTime);
+  },
+  tone(freq, dur = 0.09, type = 'sine', vol = 0.08, delay = 0) {
+    if (state.muted || (state.settings?.volume ?? 0.8) <= 0.001 || !this.init()) return;
+    try {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+};
+
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
-  const v = vol * (state.settings?.volume ?? 0.8);
-  if (state.muted || v <= 0.001) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(v, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch {}
+  AudioMgr.tone(freq, dur, type, vol);
 }
 
 function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
@@ -766,6 +794,7 @@ function openSettings() {
   document.getElementById('set-vol').oninput = e => {
     state.settings.volume = Number(e.target.value) / 100;
     document.getElementById('set-vol-lbl').textContent = `${e.target.value}%`;
+    AudioMgr.syncGain();
     saveSettings();
   };
   document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; saveSettings(); openSettings(); };
@@ -1627,8 +1656,11 @@ ui.btnPause.onclick = togglePause;
 ui.btnMute.onclick = () => {
   state.muted = !state.muted;
   ui.btnMute.textContent = state.muted ? '🔇' : '🔊';
+  AudioMgr.syncGain();
   try { localStorage.setItem('wildlife_muted', state.muted ? '1' : '0'); } catch {}
 };
+window.addEventListener('pointerdown', () => AudioMgr.resume(), { once: true });
+window.addEventListener('keydown', () => AudioMgr.resume(), { once: true });
 ui.btnRestart.onclick = () => {
   ui.btnPause.textContent = 'Pause';
   if (state.mode === 'MENU') renderMenu();
