@@ -329,9 +329,12 @@ const state = {
 
 function getTheme() { return THEMES[state.theme] || THEMES.forest; }
 
-function applyTheme(id) {
+function applyTheme(id, save = true) {
   if (THEMES[id]) state.theme = id;
   if (ui.stageWrap?.style) ui.stageWrap.style.background = getTheme().ground;
+  if (save) {
+    try { localStorage.setItem('wildlife_theme', state.theme); } catch {}
+  }
 }
 
 function resizeCanvas() {
@@ -1436,7 +1439,11 @@ if (ui.touchJoystick) {
   ui.touchSprint.addEventListener('touchend', () => { state.joy.sprint = false; ui.touchSprint.classList.remove('active'); });
 }
 
-applyTheme(state.theme);
+try {
+  const savedTheme = localStorage.getItem('wildlife_theme');
+  if (savedTheme && THEMES[savedTheme]) state.theme = savedTheme;
+} catch {}
+applyTheme(state.theme, false);
 buildLevel(0);
 renderMenu();
 resizeCanvas();
