@@ -295,6 +295,21 @@ const LEVELS = [
     ],
     timer: 125,
     special: { decoy: true, overlap: true, winding: 0.6 }
+  },
+  {
+    id: 13,
+    name: 'Backtrack Loop',
+    newMechanic: 'Animals double back before continuing',
+    desc: 'Clever wildlife loops backward to confuse trackers. Follow the print direction carefully!',
+    trails: 2,
+    animals: ['fox', 'deer', 'lynx'],
+    trailLength: 9,
+    fadeTime: 0.24,
+    hazards: [
+      { type: 'mud', count: 2, radius: 46, slow: 0.45 }
+    ],
+    timer: 130,
+    special: { doubleBack: true, overlap: true, winding: 0.55 }
   }
 ];
 
@@ -634,9 +649,11 @@ function generateTrails(lv, stones) {
         }
       } else {
         const f = i / (lv.trailLength - 1);
-        const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35);
-        px = clamp(sx + (ex - sx) * f + perpX * wave, 54, W - 54);
-        py = clamp(sy + (ey - sy) * f + perpY * wave, 54, H - 54);
+        const back = lv.special?.doubleBack ? Math.sin(f * Math.PI * 3) * 0.16 : 0;
+        const prog = clamp(f - back, 0, 1);
+        const wave = Math.sin(f * Math.PI * phase) * wind + Math.sin(f * Math.PI * 2.2) * (wind * 0.35) + (lv.special?.doubleBack ? Math.sin(f * Math.PI * 2) * 52 : 0);
+        px = clamp(sx + (ex - sx) * prog + perpX * wave, 54, W - 54);
+        py = clamp(sy + (ey - sy) * prog + perpY * wave, 54, H - 54);
       }
       if (!(isRiver && i === midIdx)) {
         for (const op of allPoints) {
