@@ -347,7 +347,8 @@ function resizeCanvas() {
   const rootEl = document.documentElement;
   if (rootEl?.style) {
     rootEl.style.setProperty('--ui-scale', uiScale.toFixed(4));
-    rootEl.style.fontSize = `${clamp(16 * uiScale, 14, 28).toFixed(2)}px`;
+    const mul = state.settings?.largeText ? 1.2 : 1;
+    rootEl.style.fontSize = `${clamp(16 * uiScale * mul, 14, 32).toFixed(2)}px`;
   }
   if (!ui.stageWrap?.getBoundingClientRect) return;
   const r = ui.stageWrap.getBoundingClientRect();
@@ -679,6 +680,7 @@ function openSettings() {
       <div class="setting-row"><span>Sound</span><button class="btn-sm" id="set-mute">${state.muted ? 'Muted' : 'On'}</button></div>
       <div class="setting-row"><span>Volume (<span id="set-vol-lbl">${Math.round(state.settings.volume * 100)}%</span>)</span><input type="range" id="set-vol" min="0" max="100" value="${Math.round(state.settings.volume * 100)}"></div>
       <div class="setting-row"><span>Screen Shake</span><button class="btn-sm ${state.settings.shake ? 'btn-active' : ''}" id="set-shake">${state.settings.shake ? 'On' : 'Off'}</button></div>
+      <div class="setting-row"><span>Large UI Text</span><button class="btn-sm ${state.settings.largeText ? 'btn-active' : ''}" id="set-large">${state.settings.largeText ? 'On' : 'Off'}</button></div>
     </div>
     <div class="menu-actions">
       <button class="btn-primary" id="act-set-close">Done</button>
@@ -690,6 +692,7 @@ function openSettings() {
     document.getElementById('set-vol-lbl').textContent = `${e.target.value}%`;
   };
   document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; openSettings(); };
+  document.getElementById('set-large').onclick = () => { state.settings.largeText = !state.settings.largeText; resizeCanvas(); openSettings(); };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
