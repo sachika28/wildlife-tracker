@@ -702,6 +702,35 @@ function calcStars(lv) {
   return stars;
 }
 
+function recordHighScore() {
+  if (state.score <= 0) return;
+  if (!state.progress.highScores) state.progress.highScores = { easy: [], normal: [], hard: [] };
+  const list = state.progress.highScores[state.diff] || [];
+  list.push({ score: state.score, level: LEVELS[state.levelIdx].id });
+  list.sort((a, b) => b.score - a.score);
+  state.progress.highScores[state.diff] = list.slice(0, 5);
+  saveProgress();
+}
+
+function renderHighScores(tab = state.diff) {
+  state.mode = 'MENU';
+  const tabs = Object.entries(DIFFS).map(([k, d]) =>
+    `<button class="diff-btn ${tab === k ? 'active' : ''}" data-htab="${k}">${d.label}</button>`
+  ).join('');
+  const list = (state.progress.highScores?.[tab] || []);
+  const rows = list.length
+    ? list.map((e, i) => `<div class="setting-row"><span>#${i + 1} &nbsp; Lv ${e.level}</span><b>${e.score}</b></div>`).join('')
+    : `<p style="font-size:0.84rem;color:#5a4d3b">No scores recorded yet for ${DIFFS[tab].label}.</p>`;
+  showOverlay(`
+    <h2>High Scores</h2>
+    <div class="diff-row">${tabs}</div>
+    <div class="settings-list">${rows}</div>
+    <div class="menu-actions"><button class="btn-sec" id="act-hs-home">Back to Home</button></div>
+  `);
+  ui.card.querySelectorAll('[data-htab]').forEach(b => b.onclick = () => renderHighScores(b.dataset.htab));
+  document.getElementById('act-hs-home').onclick = renderMenu;
+}
+
 function saveProgress() {
   try { localStorage.setItem('wildlife_progress', JSON.stringify(state.progress)); } catch {}
 }
@@ -783,6 +812,7 @@ function renderMenu() {
     <div class="menu-actions">
       <button class="btn-primary" id="act-start">Start Expedition</button>
       <button class="btn-sec" id="act-levels">Choose Level</button>
+      <button class="btn-sec" id="act-scores">High Scores</button>
     </div>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
@@ -796,6 +826,7 @@ function renderMenu() {
     startLevel(0);
   };
   document.getElementById('act-levels').onclick = renderLevelSelect;
+  document.getElementById('act-scores').onclick = () => renderHighScores(state.diff);
 }
 
 function renderLevelSelect() {
@@ -941,6 +972,7 @@ function openQuiz() {
             document.getElementById('act-lvls').onclick = renderLevelSelect;
             document.getElementById('act-home').onclick = renderMenu;
           } else {
+            recordHighScore();
             state.mode = 'WIN';
             showOverlay(`
               <h2>Expedition Complete!</h2>
@@ -987,6 +1019,7 @@ function damagePlayer(reason) {
     resizeCanvas();
     state.mode = 'OVER';
     state.overReason = reason;
+    recordHighScore();
     showOverlay(`
       <h2 style="color:#a33128">Trail Lost</h2>
       <p>${reason}</p>
