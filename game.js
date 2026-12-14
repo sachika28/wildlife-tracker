@@ -1598,6 +1598,16 @@ function draw() {
     ctx.restore();
   }
 
+  // Per-level edge vignette lighting
+  if (!nightR) {
+    const vigA = state.quiz ? 0.14 : Math.min(0.55, 0.14 + lv.id * 0.025 + (lv.special?.fog ? 0.12 : 0) + (lv.special?.rainGap ? 0.1 : 0));
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.36, W / 2, H / 2, Math.max(vw, vh) * 0.68);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, `rgba(8, 12, 10, ${vigA.toFixed(2)})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(vx0, vy0, vw, vh);
+  }
+
   // Wind telegraph banner
   for (const h of state.hazards) {
     if (h.type === 'wind' && h.telegraph > 0) {
