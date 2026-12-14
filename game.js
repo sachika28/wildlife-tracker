@@ -672,11 +672,16 @@ function renderMenu() {
   const diffBtns = Object.entries(DIFFS).map(([k, d]) =>
     `<button class="diff-btn ${state.diff === k ? 'active' : ''}" data-diff="${k}">${d.label}</button>`
   ).join('');
+  const themeBtns = Object.entries(THEMES).map(([k, t]) =>
+    `<button class="diff-btn ${state.theme === k ? 'active' : ''}" data-theme="${k}">${t.label}</button>`
+  ).join('');
   showOverlay(`
     <h1>Wildlife Tracker</h1>
     <p>Follow sequential animal tracks across the reserve, dodge hazards, and identify each creature and its destination using your Field Guide.</p>
     <div class="quiz-label">Difficulty</div>
     <div class="diff-row">${diffBtns}</div>
+    <div class="quiz-label">Theme</div>
+    <div class="diff-row">${themeBtns}</div>
     <p style="font-size:0.78rem;color:#5a4d3b">Move: <b>WASD / Arrows</b> &nbsp;|&nbsp; Sprint: <b>Shift</b> &nbsp;|&nbsp; Guide: <b>G</b> &nbsp;|&nbsp; Pause: <b>P</b> &nbsp;|&nbsp; Mute: <b>M</b></p>
     <div class="menu-actions">
       <button class="btn-primary" id="act-start">Start Expedition</button>
@@ -684,7 +689,8 @@ function renderMenu() {
     </div>
   `);
   ui.card.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
-    state.diff = b.dataset.diff;
+    if (b.dataset.diff) state.diff = b.dataset.diff;
+    if (b.dataset.theme) applyTheme(b.dataset.theme);
     renderMenu();
   });
   document.getElementById('act-start').onclick = () => {
