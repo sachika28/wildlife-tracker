@@ -420,15 +420,18 @@ function drawPrintShape(c, id, x, y, angle, alpha = 1, scale = 1, glow = null) {
   c.scale(scale, scale);
   c.globalAlpha = alpha;
   const th = c === ctx ? getTheme() : null;
-  const gCol = glow || (th?.glowPrints ? th.printGlow : null);
-  if (gCol) { c.shadowColor = gCol; c.shadowBlur = glow ? 12 : 9; }
-  c.fillStyle = th?.glowPrints ? th.printColor : ANIMALS[id].color;
-  c.strokeStyle = th?.glowPrints ? '#d9ffe9' : '#1f1710';
-  c.lineWidth = 1;
+  const hc = !!state.settings?.highContrast;
+  const gCol = glow || (th?.glowPrints ? th.printGlow : hc ? '#ffffff' : null);
+  if (gCol) { c.shadowColor = gCol; c.shadowBlur = glow ? 12 : hc ? 8 : 9; }
+  const hcColors = { fox: '#ff5500', deer: '#ffe033', bear: '#111111', wolf: '#00d9ff', lynx: '#ff44cc' };
+  c.fillStyle = th?.glowPrints ? th.printColor : hc ? (hcColors[id] || '#ffffff') : ANIMALS[id].color;
+  c.strokeStyle = hc ? '#ffffff' : th?.glowPrints ? '#d9ffe9' : '#1f1710';
+  c.lineWidth = hc ? 1.8 : 1;
 
   const oval = (ox, oy, rx, ry, rot = 0) => {
     c.save(); c.translate(ox, oy); c.rotate(rot);
     c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    if (hc) c.stroke();
     c.restore();
   };
 
@@ -681,6 +684,7 @@ function openSettings() {
       <div class="setting-row"><span>Volume (<span id="set-vol-lbl">${Math.round(state.settings.volume * 100)}%</span>)</span><input type="range" id="set-vol" min="0" max="100" value="${Math.round(state.settings.volume * 100)}"></div>
       <div class="setting-row"><span>Screen Shake</span><button class="btn-sm ${state.settings.shake ? 'btn-active' : ''}" id="set-shake">${state.settings.shake ? 'On' : 'Off'}</button></div>
       <div class="setting-row"><span>Large UI Text</span><button class="btn-sm ${state.settings.largeText ? 'btn-active' : ''}" id="set-large">${state.settings.largeText ? 'On' : 'Off'}</button></div>
+      <div class="setting-row"><span>High Contrast</span><button class="btn-sm ${state.settings.highContrast ? 'btn-active' : ''}" id="set-hc">${state.settings.highContrast ? 'On' : 'Off'}</button></div>
     </div>
     <div class="menu-actions">
       <button class="btn-primary" id="act-set-close">Done</button>
@@ -693,6 +697,7 @@ function openSettings() {
   };
   document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; openSettings(); };
   document.getElementById('set-large').onclick = () => { state.settings.largeText = !state.settings.largeText; resizeCanvas(); openSettings(); };
+  document.getElementById('set-hc').onclick = () => { state.settings.highContrast = !state.settings.highContrast; buildFieldGuide(LEVELS[state.levelIdx]); openSettings(); };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
@@ -1144,6 +1149,17 @@ function drawDestination(key, d) {
     ctx.fillStyle = lm.nest; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = lm.nestInner; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = lm.egg; ctx.beginPath(); ctx.ellipse(-4, -1, 4, 5, 0.2, 0, Math.PI * 2); ctx.ellipse(4, 2, 4, 5, -0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (state.settings?.highContrast) {
+    ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#111111'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (key === 'water') { ctx.moveTo(0, -10); ctx.lineTo(10, 0); ctx.lineTo(0, 10); ctx.lineTo(-10, 0); ctx.closePath(); }
+    else if (key === 'den') { ctx.moveTo(0, -10); ctx.lineTo(10, 8); ctx.lineTo(-10, 8); ctx.closePath(); }
+    else if (key === 'feeding') { ctx.rect(-9, -9, 18, 18); }
+    else { ctx.arc(0, 0, 10, 0, Math.PI * 2); }
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(key[0].toUpperCase(), 0, 3.5);
   }
   ctx.fillStyle = 'rgba(20, 28, 20, 0.82)'; ctx.fillRect(-46, 22, 92, 15);
   ctx.fillStyle = '#f3ebd9'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
