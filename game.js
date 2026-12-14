@@ -51,6 +51,23 @@ const THEMES = {
     },
     particle: 'sand',
     particleColors: ['#ebd09b', '#d4ae6a', '#c29753']
+  },
+  arctic: {
+    label: 'Arctic',
+    ground: '#d9e9f2',
+    patch: '#c2dae8',
+    decorColor: '#eef7fc',
+    decorStyle: 'arctic',
+    treeOuter: '#7ea8c2',
+    treeInner: '#f4fbff',
+    landmarks: {
+      water: '#2b7ba8', waterRing: '#ccefff', lily: '#9ecae0',
+      den: '#7a8a99', denCave: '#1d2730',
+      feeding: '#5d8a87', berry: '#d4506a',
+      nest: '#8c99a6', nestInner: '#4e5d6b', egg: '#f7fcff'
+    },
+    particle: 'snow',
+    particleColors: ['#ffffff', '#e3f3fc', '#cbe6f7']
   }
 };
 
@@ -1103,6 +1120,9 @@ function draw() {
         ctx.fillStyle = th.decorColor;
         ctx.fillRect(d.x - 2 * d.s, d.y - 10 * d.s, 4 * d.s, 11 * d.s);
         ctx.fillRect(d.x - 6 * d.s, d.y - 7 * d.s, 4 * d.s, 3 * d.s);
+      } else if (th.decorStyle === 'arctic') {
+        ctx.fillStyle = th.decorColor;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 10 * d.s, 4 * d.s, 0.1, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.strokeStyle = th.decorColor; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
@@ -1200,6 +1220,9 @@ function draw() {
         ctx.beginPath(); ctx.ellipse(d.x, d.y + 4, d.r * 0.9, d.r * 0.65, 0.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = th.treeOuter;
         ctx.beginPath(); ctx.roundRect(d.x - 4, d.y - d.r * 0.9, 8, d.r, 4); ctx.fill();
+      } else if (th.decorStyle === 'arctic') {
+        ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 1.15, d.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.ellipse(d.x - 2, d.y - 3, d.r * 0.85, d.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
