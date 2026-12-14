@@ -310,6 +310,37 @@ const LEVELS = [
     ],
     timer: 130,
     special: { doubleBack: true, overlap: true, winding: 0.55 }
+  },
+  {
+    id: 14,
+    name: 'Twilight Fork',
+    newMechanic: 'Night + River stones + Branching trails',
+    desc: 'Cross the dark river by flashlight and ignore false forked tracks while evading a stalker.',
+    trails: 2,
+    animals: ['fox', 'wolf', 'deer', 'bear'],
+    trailLength: 8,
+    fadeTime: 0.24,
+    hazards: [
+      { type: 'predator', speed: 86, coneAngle: 0.7, coneRange: 135 }
+    ],
+    timer: 145,
+    special: { night: 170, river: true, branch: true, overlap: true, winding: 0.45 }
+  },
+  {
+    id: 15,
+    name: 'Phantom Apex',
+    newMechanic: 'Final: Night + Fog + Decoys + Predators',
+    desc: 'Conquer darkness, fog, decoy prints, backtracks, and two predators across three final trails!',
+    trails: 3,
+    animals: ['fox', 'wolf', 'lynx', 'bear'],
+    trailLength: 9,
+    fadeTime: 0.22,
+    hazards: [
+      { type: 'predator', speed: 92, coneAngle: 0.72, coneRange: 140 },
+      { type: 'predator', speed: 85, coneAngle: 0.68, coneRange: 130 }
+    ],
+    timer: 170,
+    special: { night: 175, fog: 0.55, decoy: true, doubleBack: true, overlap: true, winding: 0.6 }
   }
 ];
 
@@ -1107,7 +1138,7 @@ function openQuiz() {
             showOverlay(`
               <h2>Expedition Complete!</h2>
               <p style="font-size:1.5rem;color:#d9822b;letter-spacing:0.2rem;margin-bottom:0.35rem">${starStr}</p>
-              <p>All 10 wildlife levels tracked and classified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
+              <p>All ${LEVELS.length} wildlife levels tracked and classified on <b>${DIFFS[state.diff].label}</b> difficulty.</p>
               <p style="font-size:0.84rem;background:#eadfc9;padding:0.5rem;border-radius:0.4rem"><b>Wildlife Fact:</b> ${fact}</p>
               <p style="font-size:1.15rem;font-weight:800;color:#2b5e2b">Final Score: ${state.score}</p>
               <div class="menu-actions">
