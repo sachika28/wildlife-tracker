@@ -658,7 +658,7 @@ function updateHUD() {
   }
 
   // Tutorial tips driven generically by level.tips
-  if (state.mode === 'PLAYING' && lv.tips && !state.quiz && tr) {
+  if (state.settings.hints && state.mode === 'PLAYING' && lv.tips && !state.quiz && tr) {
     const tipIdx = tr.nextIdx === 0 ? 0 : tr.nextIdx < tr.prints.length - 1 ? 1 : 2;
     ui.tip.textContent = lv.tips[Math.min(tipIdx, lv.tips.length - 1)];
     ui.tip.classList.remove('hidden');
@@ -685,6 +685,7 @@ function openSettings() {
       <div class="setting-row"><span>Screen Shake</span><button class="btn-sm ${state.settings.shake ? 'btn-active' : ''}" id="set-shake">${state.settings.shake ? 'On' : 'Off'}</button></div>
       <div class="setting-row"><span>Large UI Text</span><button class="btn-sm ${state.settings.largeText ? 'btn-active' : ''}" id="set-large">${state.settings.largeText ? 'On' : 'Off'}</button></div>
       <div class="setting-row"><span>High Contrast</span><button class="btn-sm ${state.settings.highContrast ? 'btn-active' : ''}" id="set-hc">${state.settings.highContrast ? 'On' : 'Off'}</button></div>
+      <div class="setting-row"><span>Hints</span><button class="btn-sm ${state.settings.hints ? 'btn-active' : ''}" id="set-hints">${state.settings.hints ? 'On' : 'Off'}</button></div>
     </div>
     <div class="menu-actions">
       <button class="btn-primary" id="act-set-close">Done</button>
@@ -698,6 +699,7 @@ function openSettings() {
   document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; openSettings(); };
   document.getElementById('set-large').onclick = () => { state.settings.largeText = !state.settings.largeText; resizeCanvas(); openSettings(); };
   document.getElementById('set-hc').onclick = () => { state.settings.highContrast = !state.settings.highContrast; buildFieldGuide(LEVELS[state.levelIdx]); openSettings(); };
+  document.getElementById('set-hints').onclick = () => { state.settings.hints = !state.settings.hints; updateHUD(); openSettings(); };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
@@ -1278,9 +1280,9 @@ function draw() {
       const isLastQuiz = showFullQuiz && pIdx === tr.prints.length - 1;
       const isReplayHead = state.replay && isActive && Math.floor(state.replay.timer / 0.24) === pIdx;
       const isNext = !showFullQuiz && isActive && pIdx === tr.nextIdx;
-      const hintGlow = isNext && state.idlePrintTimer >= 5.0;
+      const hintGlow = state.settings.hints && isNext && state.idlePrintTimer >= 5.0;
       const pulse = (isNext || isLastQuiz || isReplayHead) ? 1 + Math.sin(state.elapsed * 7) * 0.16 : 1;
-      const glow = (isLastQuiz || isReplayHead || hintGlow || (isNext && (lv.special?.highlightNext || pIdx === 0))) ? '#ffe066' : null;
+      const glow = (isLastQuiz || isReplayHead || hintGlow || (isNext && ((state.settings.hints && lv.special?.highlightNext) || pIdx === 0))) ? '#ffe066' : null;
       if (glow) {
         ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, 26 * pulse, 0, Math.PI * 2); ctx.stroke();
@@ -1439,7 +1441,7 @@ function draw() {
 
   // 5-second idle arrow hint pointing to next print
   const activeTr = state.trails[state.activeTrail];
-  if (state.mode === 'PLAYING' && !state.quiz && state.idlePrintTimer >= 5.0 && activeTr && !activeTr.done) {
+  if (state.settings.hints && state.mode === 'PLAYING' && !state.quiz && state.idlePrintTimer >= 5.0 && activeTr && !activeTr.done) {
     const np = activeTr.prints[activeTr.nextIdx];
     if (np) {
       const a = Math.atan2(np.y - pl.y, np.x - pl.x);
