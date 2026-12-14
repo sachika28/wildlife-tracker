@@ -17,6 +17,26 @@ const DESTS = {
   nest:    { name: 'Nest',           color: '#b58938', pos: [635, 435] }
 };
 
+const THEMES = {
+  forest: {
+    label: 'Forest',
+    ground: '#4c7342',
+    patch: '#43673a',
+    decorColor: '#628e53',
+    decorStyle: 'forest',
+    treeOuter: '#2d4d28',
+    treeInner: '#3b6334',
+    landmarks: {
+      water: '#3b8ec4', waterRing: '#9dd4f5', lily: '#4e8a45',
+      den: '#75573d', denCave: '#241a13',
+      feeding: '#4e8537', berry: '#d9483b',
+      nest: '#9c7333', nestInner: '#634821', egg: '#f2e8cf'
+    },
+    particle: 'leaf',
+    particleColors: ['#69a84f', '#89c45b', '#d9a441']
+  }
+};
+
 const DIFFS = {
   easy:   { label: 'Easy',   lives: 5, timeMul: 1.35, predMul: 0.78, hitR: 40 },
   normal: { label: 'Normal', lives: 3, timeMul: 1.0,  predMul: 1.0,  hitR: 36 },
@@ -210,6 +230,7 @@ const ui = {
 const state = {
   mode: 'MENU', // MENU, INTRO, PLAYING, PAUSED, LEVEL_DONE, WIN, OVER
   diff: 'normal',
+  theme: 'forest',
   levelIdx: 0,
   score: 0,
   lives: 3,
@@ -234,6 +255,13 @@ const state = {
   lastTime: 0,
   view: { cw: W, ch: H, dpr: 1, scale: 1, offX: 0, offY: 0 }
 };
+
+function getTheme() { return THEMES[state.theme] || THEMES.forest; }
+
+function applyTheme(id) {
+  if (THEMES[id]) state.theme = id;
+  if (ui.stageWrap?.style) ui.stageWrap.style.background = getTheme().ground;
+}
 
 function resizeCanvas() {
   const uiScale = Math.min((window.innerWidth || W) / W, (window.innerHeight || H) / H);
@@ -972,21 +1000,22 @@ function update(dt) {
 
 function drawDestination(key, d) {
   const [x, y] = d.pos;
+  const lm = getTheme().landmarks;
   ctx.save(); ctx.translate(x, y); ctx.scale(1.4, 1.4);
   if (key === 'water') {
-    ctx.fillStyle = '#3b8ec4'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 24, 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#9dd4f5'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(-4, -2, 18, 11, 0.1, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#4e8a45'; ctx.beginPath(); ctx.arc(16, -6, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lm.water; ctx.beginPath(); ctx.ellipse(0, 0, 34, 24, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = lm.waterRing; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(-4, -2, 18, 11, 0.1, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = lm.lily; ctx.beginPath(); ctx.arc(16, -6, 5, 0, Math.PI * 2); ctx.fill();
   } else if (key === 'den') {
-    ctx.fillStyle = '#75573d'; ctx.beginPath(); ctx.arc(0, 4, 28, Math.PI, 0); ctx.lineTo(28, 14); ctx.lineTo(-28, 14); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#241a13'; ctx.beginPath(); ctx.arc(0, 12, 13, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = lm.den; ctx.beginPath(); ctx.arc(0, 4, 28, Math.PI, 0); ctx.lineTo(28, 14); ctx.lineTo(-28, 14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = lm.denCave; ctx.beginPath(); ctx.arc(0, 12, 13, Math.PI, 0); ctx.fill();
   } else if (key === 'feeding') {
-    ctx.fillStyle = '#4e8537'; [[-14, 2, 15], [12, 4, 14], [0, -8, 16]].forEach(([bx, by, r]) => { ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); });
-    ctx.fillStyle = '#d9483b'; [[-15, -2], [-8, 6], [10, 0], [3, -10], [16, 7]].forEach(([bx, by]) => { ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = lm.feeding; [[-14, 2, 15], [12, 4, 14], [0, -8, 16]].forEach(([bx, by, r]) => { ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = lm.berry; [[-15, -2], [-8, 6], [10, 0], [3, -10], [16, 7]].forEach(([bx, by]) => { ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill(); });
   } else if (key === 'nest') {
-    ctx.fillStyle = '#9c7333'; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#634821'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f2e8cf'; ctx.beginPath(); ctx.ellipse(-4, -1, 4, 5, 0.2, 0, Math.PI * 2); ctx.ellipse(4, 2, 4, 5, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lm.nest; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lm.nestInner; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lm.egg; ctx.beginPath(); ctx.ellipse(-4, -1, 4, 5, 0.2, 0, Math.PI * 2); ctx.ellipse(4, 2, 4, 5, -0.2, 0, Math.PI * 2); ctx.fill();
   }
   ctx.fillStyle = 'rgba(20, 28, 20, 0.82)'; ctx.fillRect(-46, 22, 92, 15);
   ctx.fillStyle = '#f3ebd9'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
@@ -997,6 +1026,7 @@ function drawDestination(key, d) {
 function draw() {
   const lv = LEVELS[state.levelIdx];
   const pl = state.player;
+  const th = getTheme();
   const nightR = lv.special?.night;
   const v = state.view;
   const vx0 = -v.offX / v.scale, vy0 = -v.offY / v.scale;
@@ -1005,10 +1035,10 @@ function draw() {
   ctx.save();
   ctx.setTransform(v.dpr * v.scale, 0, 0, v.dpr * v.scale, v.offX * v.dpr, v.offY * v.dpr);
 
-  // Full-viewport meadow ground (no dark side bars)
-  ctx.fillStyle = '#4c7342';
+  // Full-viewport themed ground (no dark side bars)
+  ctx.fillStyle = th.ground;
   ctx.fillRect(vx0, vy0, vw, vh);
-  ctx.fillStyle = '#43673a';
+  ctx.fillStyle = th.patch;
   for (let i = -2; i < 8; i++) {
     ctx.beginPath(); ctx.ellipse(110 + i * 125, 260 + (i % 2 ? 75 : -65), 85, 50, 0.3, 0, Math.PI * 2); ctx.fill();
   }
@@ -1016,8 +1046,8 @@ function draw() {
   if (vx0 < -10) {
     for (let y = 40; y < H; y += 90) {
       for (const tx of [vx0 + 35, W - vx0 - 35]) {
-        ctx.fillStyle = '#2d4d28'; ctx.beginPath(); ctx.arc(tx, y, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#3b6334'; ctx.beginPath(); ctx.arc(tx - 4, y - 4, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(tx, y, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(tx - 4, y - 4, 15, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
@@ -1052,7 +1082,7 @@ function draw() {
   // Decor & Destinations
   for (const d of state.decor) {
     if (d.kind === 'tuft') {
-      ctx.strokeStyle = '#628e53'; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = th.decorColor; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
       ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 3 * d.s, d.y - 5 * d.s); ctx.stroke();
     }
@@ -1142,8 +1172,8 @@ function draw() {
   // Border trees & particles
   for (const d of state.decor) {
     if (d.kind === 'tree') {
-      ctx.fillStyle = '#2d4d28'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3b6334'; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
     }
   }
   for (const p of state.particles) {
@@ -1299,6 +1329,7 @@ if (ui.touchJoystick) {
   ui.touchSprint.addEventListener('touchend', () => { state.joy.sprint = false; ui.touchSprint.classList.remove('active'); });
 }
 
+applyTheme(state.theme);
 buildLevel(0);
 renderMenu();
 resizeCanvas();
