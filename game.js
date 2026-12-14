@@ -686,6 +686,20 @@ function loadSettings() {
   } catch {}
 }
 
+function saveProgress() {
+  try { localStorage.setItem('wildlife_progress', JSON.stringify(state.progress)); } catch {}
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem('wildlife_progress');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') Object.assign(state.progress, p);
+    }
+  } catch {}
+}
+
 function openSettings() {
   if (state.mode !== 'PAUSED' && state.mode !== 'SETTINGS') state.prevMode = state.mode;
   state.mode = 'SETTINGS';
@@ -879,6 +893,7 @@ function openQuiz() {
           updateHUD();
         } else {
           state.progress.unlocked = Math.max(state.progress.unlocked, Math.min(LEVELS.length, lv.id + 1));
+          saveProgress();
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
           const fact = ANIMALS[tr.animal].fact;
@@ -1573,6 +1588,7 @@ if (ui.touchJoystick) {
 }
 
 loadSettings();
+loadProgress();
 try {
   const savedTheme = localStorage.getItem('wildlife_theme');
   if (savedTheme && THEMES[savedTheme]) state.theme = savedTheme;
