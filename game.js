@@ -34,6 +34,23 @@ const THEMES = {
     },
     particle: 'leaf',
     particleColors: ['#69a84f', '#89c45b', '#d9a441']
+  },
+  desert: {
+    label: 'Desert',
+    ground: '#d6b172',
+    patch: '#c79e5b',
+    decorColor: '#4c8c4a',
+    decorStyle: 'desert',
+    treeOuter: '#3c7a3e',
+    treeInner: '#8b775c',
+    landmarks: {
+      water: '#3d99b8', waterRing: '#a6e1f2', lily: '#6ea854',
+      den: '#8c6239', denCave: '#2b1c10',
+      feeding: '#8b9e3b', berry: '#d66033',
+      nest: '#ad8442', nestInner: '#6e5023', egg: '#f7efd9'
+    },
+    particle: 'sand',
+    particleColors: ['#ebd09b', '#d4ae6a', '#c29753']
   }
 };
 
@@ -1082,9 +1099,15 @@ function draw() {
   // Decor & Destinations
   for (const d of state.decor) {
     if (d.kind === 'tuft') {
-      ctx.strokeStyle = th.decorColor; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
-      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 3 * d.s, d.y - 5 * d.s); ctx.stroke();
+      if (th.decorStyle === 'desert') {
+        ctx.fillStyle = th.decorColor;
+        ctx.fillRect(d.x - 2 * d.s, d.y - 10 * d.s, 4 * d.s, 11 * d.s);
+        ctx.fillRect(d.x - 6 * d.s, d.y - 7 * d.s, 4 * d.s, 3 * d.s);
+      } else {
+        ctx.strokeStyle = th.decorColor; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3 * d.s, d.y - 6 * d.s);
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 3 * d.s, d.y - 5 * d.s); ctx.stroke();
+      }
     }
   }
   Object.entries(DESTS).forEach(([k, d]) => drawDestination(k, d));
@@ -1172,8 +1195,15 @@ function draw() {
   // Border trees & particles
   for (const d of state.decor) {
     if (d.kind === 'tree') {
-      ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
+      if (th.decorStyle === 'desert') {
+        ctx.fillStyle = th.treeInner;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y + 4, d.r * 0.9, d.r * 0.65, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeOuter;
+        ctx.beginPath(); ctx.roundRect(d.x - 4, d.y - d.r * 0.9, 8, d.r, 4); ctx.fill();
+      } else {
+        ctx.fillStyle = th.treeOuter; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.treeInner; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 3, d.r * 0.72, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
   for (const p of state.particles) {
