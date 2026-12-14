@@ -431,7 +431,8 @@ const AudioMgr = {
   },
   playStep() { this.tone(110 + Math.random() * 28, 0.045, 'triangle', 0.025); },
   playCorrect() { this.tone(523, 0.09, 'sine', 0.08, 0); this.tone(659, 0.09, 'sine', 0.08, 0.07); this.tone(784, 0.14, 'sine', 0.09, 0.14); },
-  playWrong() { this.tone(240, 0.12, 'sawtooth', 0.08, 0); this.tone(165, 0.18, 'sawtooth', 0.09, 0.1); }
+  playWrong() { this.tone(240, 0.12, 'sawtooth', 0.08, 0); this.tone(165, 0.18, 'sawtooth', 0.09, 0.1); },
+  playWarn() { this.tone(720, 0.07, 'triangle', 0.075, 0); this.tone(860, 0.09, 'triangle', 0.075, 0.09); }
 };
 
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -1186,7 +1187,7 @@ function update(dt) {
           const a = rand(-0.4, 0.4) + (Math.random() < 0.5 ? 0 : Math.PI);
           h.dirX = Math.cos(a); h.dirY = Math.sin(a);
           h.telegraph = 1.5; h.cd = h.interval;
-          beep(680, 0.08, 'triangle');
+          AudioMgr.playWarn();
         }
       }
       continue;
@@ -1204,7 +1205,7 @@ function update(dt) {
       const aToP = Math.atan2(state.player.y - h.y, state.player.x - h.x);
       const diffA = Math.abs(Math.atan2(Math.sin(aToP - h.angle), Math.cos(aToP - h.angle)));
       if (d < h.coneRange && diffA < h.coneAngle / 2) {
-        if (h.alertTimer === 0) beep(760, 0.08, 'triangle');
+        if (h.alertTimer === 0) AudioMgr.playWarn();
         h.alertTimer += dt;
         if (h.alertTimer >= 1.5 && state.player.invuln <= 0) {
           h.alertTimer = 0;
