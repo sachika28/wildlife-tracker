@@ -324,6 +324,7 @@ const state = {
   elapsed: 0,
   idlePrintTimer: 0,
   wrongFlash: 0,
+  shakeTime: 0,
   quiz: null,
   replay: null,
   overReason: '',
@@ -677,6 +678,7 @@ function openSettings() {
     <div class="settings-list" id="settings-rows">
       <div class="setting-row"><span>Sound</span><button class="btn-sm" id="set-mute">${state.muted ? 'Muted' : 'On'}</button></div>
       <div class="setting-row"><span>Volume (<span id="set-vol-lbl">${Math.round(state.settings.volume * 100)}%</span>)</span><input type="range" id="set-vol" min="0" max="100" value="${Math.round(state.settings.volume * 100)}"></div>
+      <div class="setting-row"><span>Screen Shake</span><button class="btn-sm ${state.settings.shake ? 'btn-active' : ''}" id="set-shake">${state.settings.shake ? 'On' : 'Off'}</button></div>
     </div>
     <div class="menu-actions">
       <button class="btn-primary" id="act-set-close">Done</button>
@@ -687,6 +689,7 @@ function openSettings() {
     state.settings.volume = Number(e.target.value) / 100;
     document.getElementById('set-vol-lbl').textContent = `${e.target.value}%`;
   };
+  document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; openSettings(); };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
@@ -902,6 +905,7 @@ function openQuiz() {
 function damagePlayer(reason) {
   state.lives--;
   state.player.invuln = 1.2;
+  if (state.settings.shake) state.shakeTime = 0.25;
   beep(170, 0.22, 'sawtooth', 0.1);
   spawnParticles(state.player.x, state.player.y, '#e04f3e', 14);
   if (state.lives <= 0) {
@@ -976,6 +980,7 @@ function update(dt) {
   state.elapsed += dt;
   state.idlePrintTimer += dt;
   if (state.wrongFlash > 0) state.wrongFlash = Math.max(0, state.wrongFlash - dt);
+  if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
   state.timer -= dt;
   if (state.timer <= 0) {
     state.timer = 0; state.lives = 0;
@@ -1153,7 +1158,9 @@ function draw() {
   const vw = v.cw / v.scale, vh = v.ch / v.scale;
 
   ctx.save();
-  ctx.setTransform(v.dpr * v.scale, 0, 0, v.dpr * v.scale, v.offX * v.dpr, v.offY * v.dpr);
+  const sx = state.shakeTime > 0 ? rand(-6, 6) * (state.shakeTime / 0.25) : 0;
+  const sy = state.shakeTime > 0 ? rand(-6, 6) * (state.shakeTime / 0.25) : 0;
+  ctx.setTransform(v.dpr * v.scale, 0, 0, v.dpr * v.scale, (v.offX + sx) * v.dpr, (v.offY + sy) * v.dpr);
 
   // Full-viewport themed ground (no dark side bars)
   ctx.fillStyle = th.ground;
