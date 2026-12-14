@@ -386,13 +386,14 @@ function toggleGuide(force) {
 
 let audioCtx = null;
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
-  if (state.muted) return;
+  const v = vol * (state.settings?.volume ?? 0.8);
+  if (state.muted || v <= 0.001) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.setValueAtTime(v, audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
     o.connect(g); g.connect(audioCtx.destination);
     o.start(); o.stop(audioCtx.currentTime + dur);
@@ -675,12 +676,17 @@ function openSettings() {
     <h2>Settings</h2>
     <div class="settings-list" id="settings-rows">
       <div class="setting-row"><span>Sound</span><button class="btn-sm" id="set-mute">${state.muted ? 'Muted' : 'On'}</button></div>
+      <div class="setting-row"><span>Volume (<span id="set-vol-lbl">${Math.round(state.settings.volume * 100)}%</span>)</span><input type="range" id="set-vol" min="0" max="100" value="${Math.round(state.settings.volume * 100)}"></div>
     </div>
     <div class="menu-actions">
       <button class="btn-primary" id="act-set-close">Done</button>
     </div>
   `);
   document.getElementById('set-mute').onclick = () => { ui.btnMute.click(); openSettings(); };
+  document.getElementById('set-vol').oninput = e => {
+    state.settings.volume = Number(e.target.value) / 100;
+    document.getElementById('set-vol-lbl').textContent = `${e.target.value}%`;
+  };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
