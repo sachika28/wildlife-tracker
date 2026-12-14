@@ -1484,11 +1484,17 @@ function draw() {
   // Player Ranger
   if (pl.invuln <= 0 || Math.floor(pl.invuln * 12) % 2 === 0) {
     ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle); ctx.scale(1.75, 1.75);
-    const bob = Math.sin(pl.walk) * 2;
+    const moving = Math.hypot(pl.vx, pl.vy) > 12;
+    const stride = moving ? Math.sin(pl.walk) : 0;
+    const bob = stride * 1.8;
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 4, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3c6e3b'; ctx.beginPath(); ctx.arc(-3, bob, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3e2b1b';
+    ctx.beginPath(); ctx.ellipse(stride * 5, -7, 4, 2.5, 0, 0, Math.PI * 2); ctx.ellipse(-stride * 5, 7, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3c6e3b'; ctx.beginPath(); ctx.arc(-3, bob * 0.5, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a8f54';
+    ctx.beginPath(); ctx.arc(-stride * 3, -9.5, 3, 0, Math.PI * 2); ctx.arc(stride * 3, 9.5, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#b5844c'; ctx.beginPath(); ctx.arc(2, 0, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#755029'; ctx.beginPath(); ctx.arc(2, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#755029'; ctx.beginPath(); ctx.arc(2, bob * 0.3, 5.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
