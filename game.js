@@ -429,7 +429,9 @@ const AudioMgr = {
       o.start(t); o.stop(t + dur);
     } catch {}
   },
-  playStep() { this.tone(110 + Math.random() * 28, 0.045, 'triangle', 0.025); }
+  playStep() { this.tone(110 + Math.random() * 28, 0.045, 'triangle', 0.025); },
+  playCorrect() { this.tone(523, 0.09, 'sine', 0.08, 0); this.tone(659, 0.09, 'sine', 0.08, 0.07); this.tone(784, 0.14, 'sine', 0.09, 0.14); },
+  playWrong() { this.tone(240, 0.12, 'sawtooth', 0.08, 0); this.tone(165, 0.18, 'sawtooth', 0.09, 0.1); }
 };
 
 function beep(freq, dur = 0.09, type = 'sine', vol = 0.08) {
@@ -958,7 +960,7 @@ function openQuiz() {
     };
     document.getElementById('act-submit').onclick = () => {
       if (state.quiz.animal === tr.animal && state.quiz.dest === tr.dest) {
-        beep(660, 0.1); setTimeout(() => beep(880, 0.15), 90);
+        AudioMgr.playCorrect();
         const pts = 150 + lv.trailLength * 10;
         state.score += state.quiz.retried ? Math.round(pts / 2) : pts;
         tr.done = true;
@@ -1025,7 +1027,7 @@ function openQuiz() {
         const aHint = state.quiz.animal !== tr.animal ? `Look for: ${ANIMALS[tr.animal].clue}.` : '';
         const dHint = state.quiz.dest !== tr.dest ? `Follow the pulsing final print to the nearby ${DESTS[tr.dest].name}.` : '';
         state.quiz.hint = `Hint (retry for half points): ${[aHint, dHint].filter(Boolean).join(' ')}`;
-        beep(260, 0.14, 'triangle');
+        AudioMgr.playWrong();
         renderQuiz();
       } else {
         damagePlayer('Wrong identification! Check the Field Guide and landmark.');
@@ -1040,7 +1042,7 @@ function damagePlayer(reason) {
   state.lives--;
   state.player.invuln = 1.2;
   if (state.settings.shake) state.shakeTime = 0.25;
-  beep(170, 0.22, 'sawtooth', 0.1);
+  AudioMgr.playWrong();
   spawnParticles(state.player.x, state.player.y, '#e04f3e', 14);
   if (state.lives <= 0) {
     state.quiz = null;
