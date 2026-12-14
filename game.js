@@ -674,6 +674,17 @@ function showOverlay(html, wide = false) {
 }
 function hideOverlay() { ui.overlay.classList.add('hidden'); }
 
+function saveSettings() {
+  try { localStorage.setItem('wildlife_settings', JSON.stringify(state.settings)); } catch {}
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('wildlife_settings');
+    if (raw) Object.assign(state.settings, JSON.parse(raw));
+  } catch {}
+}
+
 function openSettings() {
   if (state.mode !== 'PAUSED' && state.mode !== 'SETTINGS') state.prevMode = state.mode;
   state.mode = 'SETTINGS';
@@ -695,11 +706,12 @@ function openSettings() {
   document.getElementById('set-vol').oninput = e => {
     state.settings.volume = Number(e.target.value) / 100;
     document.getElementById('set-vol-lbl').textContent = `${e.target.value}%`;
+    saveSettings();
   };
-  document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; openSettings(); };
-  document.getElementById('set-large').onclick = () => { state.settings.largeText = !state.settings.largeText; resizeCanvas(); openSettings(); };
-  document.getElementById('set-hc').onclick = () => { state.settings.highContrast = !state.settings.highContrast; buildFieldGuide(LEVELS[state.levelIdx]); openSettings(); };
-  document.getElementById('set-hints').onclick = () => { state.settings.hints = !state.settings.hints; updateHUD(); openSettings(); };
+  document.getElementById('set-shake').onclick = () => { state.settings.shake = !state.settings.shake; saveSettings(); openSettings(); };
+  document.getElementById('set-large').onclick = () => { state.settings.largeText = !state.settings.largeText; saveSettings(); resizeCanvas(); openSettings(); };
+  document.getElementById('set-hc').onclick = () => { state.settings.highContrast = !state.settings.highContrast; saveSettings(); buildFieldGuide(LEVELS[state.levelIdx]); openSettings(); };
+  document.getElementById('set-hints').onclick = () => { state.settings.hints = !state.settings.hints; saveSettings(); updateHUD(); openSettings(); };
   document.getElementById('act-set-close').onclick = closeSettings;
 }
 
@@ -1555,6 +1567,7 @@ if (ui.touchJoystick) {
   ui.touchSprint.addEventListener('touchend', () => { state.joy.sprint = false; ui.touchSprint.classList.remove('active'); });
 }
 
+loadSettings();
 try {
   const savedTheme = localStorage.getItem('wildlife_theme');
   if (savedTheme && THEMES[savedTheme]) state.theme = savedTheme;
