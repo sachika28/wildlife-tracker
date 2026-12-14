@@ -267,6 +267,19 @@ const LEVELS = [
     ],
     timer: 155,
     special: { night: 170, fog: 0.6, overlap: true, winding: 0.75 }
+  },
+  {
+    id: 11,
+    name: 'Forked Trail',
+    newMechanic: 'Branching trails: pick the real path',
+    desc: 'Each trail splits into a false fork mid-way. Stay on the real animal prints to reach the destination.',
+    trails: 2,
+    animals: ['fox', 'deer', 'bear'],
+    trailLength: 8,
+    fadeTime: 0.25,
+    hazards: [],
+    timer: 115,
+    special: { branch: true, overlap: true, winding: 0.5 }
   }
 ];
 
@@ -629,7 +642,20 @@ function generateTrails(lv, stones) {
       const prev = prints[Math.max(i - 1, 0)];
       prints[i].angle = Math.atan2(next.y - prev.y, next.x - prev.x);
     }
-    trails.push({ animal, dest, prints, nextIdx: 0, done: false, startTime: 0 });
+    const decoys = [];
+    if (lv.special?.branch) {
+      const fp = prints[Math.floor(prints.length * 0.45)];
+      const bAng = fp.angle + (t % 2 ? 0.75 : -0.75);
+      const bAnimal = lv.animals.find(a => a !== animal) || animal;
+      for (let k = 1; k <= 3; k++) {
+        const bx = clamp(fp.x + Math.cos(bAng) * k * 48, 54, W - 54);
+        const by = clamp(fp.y + Math.sin(bAng) * k * 48, 54, H - 54);
+        if (prints.every(pr => dist(bx, by, pr.x, pr.y) >= 44) && !(isRiver && bx > 332 && bx < 428)) {
+          decoys.push({ x: bx, y: by, angle: bAng, animal: bAnimal, appearAt: fp.appearAt + k * 0.2, hitCd: 0, wrongDwell: 0 });
+        }
+      }
+    }
+    trails.push({ animal, dest, prints, decoys, nextIdx: 0, done: false, startTime: 0 });
   }
   return trails;
 }
@@ -706,7 +732,7 @@ function buildLevel(idx) {
 function updateHUD() {
   const lv = LEVELS[state.levelIdx];
   const tr = state.trails[state.activeTrail];
-  ui.level.textContent = `Lv ${lv.id}/${LEVELS.length}`;
+  ui.level.textContent = `Lv ${lv.id}/15`;
   ui.trail.textContent = `Trail ${state.activeTrail + 1}/${lv.trails}`;
   ui.lives.textContent = '♥'.repeat(Math.max(0, state.lives)) || '—';
   ui.score.textContent = `Score: ${state.score}`;
@@ -1291,6 +1317,21 @@ function update(dt) {
         p.wrongDwell = Math.max(0, p.wrongDwell - dt * 2.5);
       }
     });
+    (trail.decoys || []).forEach(d => {
+      if (d.hitCd > 0) d.hitCd -= dt;
+      if (tElapsed < d.appearAt) return;
+      if (!steppedCorrectThisFrame && dist(pl.x, pl.y, d.x, d.y) < df.hitR * 0.78 && pl.invuln <= 0 && d.hitCd <= 0) {
+        if (d.wrongDwell === 0) beep(195, 0.05, 'sine', 0.04);
+        d.wrongDwell += dt;
+        state.wrongFlash = Math.max(state.wrongFlash, 0.2);
+        if (d.wrongDwell >= 0.5) {
+          d.wrongDwell = 0; d.hitCd = 1.2;
+          damagePlayer('Followed a false fork or decoy print!');
+        }
+      } else {
+        d.wrongDwell = Math.max(0, d.wrongDwell - dt * 2.5);
+      }
+    });
   });
 
   updateHUD();
@@ -1465,6 +1506,18 @@ function draw() {
         ctx.fillText('START', p.x, p.y - 30);
       }
     });
+    if (!showFullQuiz) {
+      (tr.decoys || []).forEach(d => {
+        if (tElapsed < d.appearAt) return;
+        if (nightR && dist(pl.x, pl.y, d.x, d.y) > nightR) return;
+        const fadeIn = clamp((tElapsed - d.appearAt) / 0.35, 0, 1);
+        if (d.wrongDwell > 0) {
+          ctx.strokeStyle = '#ff5247'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(d.x, d.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(d.wrongDwell / 0.5, 0, 1)); ctx.stroke();
+        }
+        drawPrintShape(ctx, d.animal, d.x, d.y, d.angle, fadeIn * 0.9, 2.25);
+      });
+    }
   });
 
   // Predators + Vision Cones

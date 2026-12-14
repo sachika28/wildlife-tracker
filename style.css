@@ -110,11 +110,12 @@ button:active { transform: scale(0.97); }
 
 .level-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.36rem;
-  margin: 0.45rem 0 0.65rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.34rem;
+  margin: 0.4rem 0 0.6rem;
   text-align: left;
 }
+@media (max-width: 700px) { .level-grid { grid-template-columns: 1fr 1fr; } }
 .lvl-btn {
   background: #e3d6bc;
   color: var(--ink);
@@ -218,7 +219,7 @@ canvas#game {
   text-align: center;
   animation: cardIn 0.2s ease-out;
 }
-.card.card-wide { max-width: min(40rem, 94vw); padding: 0.85rem 1.15rem; }
+.card.card-wide { max-width: min(48rem, 95vw); padding: 0.8rem 1.05rem; }
 
 .card h1 { font-size: 1.55rem; margin-bottom: 0.5rem; color: #2b3e26; }
 .card h2 { font-size: 1.3rem; margin-bottom: 0.45rem; color: #2b3e26; }
