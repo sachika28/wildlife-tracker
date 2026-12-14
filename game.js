@@ -728,6 +728,7 @@ function updateHUD() {
 function showOverlay(html, wide = false) {
   ui.card.classList.toggle('card-wide', wide);
   ui.card.innerHTML = html;
+  ui.card.style && (ui.card.style.animation = 'none', void ui.card.offsetWidth, ui.card.style.animation = '');
   ui.overlay.classList.remove('hidden');
 }
 function hideOverlay() { ui.overlay.classList.add('hidden'); }

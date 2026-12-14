@@ -198,8 +198,11 @@ canvas#game {
   align-items: center;
   padding: 1rem;
   z-index: 10;
+  animation: fadeIn 0.2s ease-out;
 }
 .hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(0.35rem) scale(0.98); } to { opacity: 1; transform: none; } }
 
 .card {
   background: var(--parchment);
@@ -213,6 +216,7 @@ canvas#game {
   width: 100%;
   box-shadow: 0 0.75rem 1.8rem rgba(0, 0, 0, 0.5);
   text-align: center;
+  animation: cardIn 0.2s ease-out;
 }
 .card.card-wide { max-width: min(40rem, 94vw); padding: 0.85rem 1.15rem; }
 
