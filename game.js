@@ -292,6 +292,7 @@ const ui = {
   btnHome: document.getElementById('btn-home'),
   btnLevels: document.getElementById('btn-levels'),
   btnGuide: document.getElementById('btn-guide'),
+  btnSettings: document.getElementById('btn-settings'),
   btnGuideClose: document.getElementById('btn-guide-close'),
   btnMute: document.getElementById('btn-mute'),
   btnPause: document.getElementById('btn-pause'),
@@ -307,6 +308,8 @@ const state = {
   lives: 3,
   timer: 0,
   muted: false,
+  settings: { volume: 0.8, shake: true, largeText: false, highContrast: false, hints: true },
+  prevMode: null,
   guideOpen: true,
   keys: {},
   joy: { x: 0, y: 0, sprint: false },
@@ -664,6 +667,34 @@ function showOverlay(html, wide = false) {
   ui.overlay.classList.remove('hidden');
 }
 function hideOverlay() { ui.overlay.classList.add('hidden'); }
+
+function openSettings() {
+  if (state.mode !== 'PAUSED' && state.mode !== 'SETTINGS') state.prevMode = state.mode;
+  state.mode = 'SETTINGS';
+  showOverlay(`
+    <h2>Settings</h2>
+    <div class="settings-list" id="settings-rows">
+      <div class="setting-row"><span>Sound</span><button class="btn-sm" id="set-mute">${state.muted ? 'Muted' : 'On'}</button></div>
+    </div>
+    <div class="menu-actions">
+      <button class="btn-primary" id="act-set-close">Done</button>
+    </div>
+  `);
+  document.getElementById('set-mute').onclick = () => { ui.btnMute.click(); openSettings(); };
+  document.getElementById('act-set-close').onclick = closeSettings;
+}
+
+function closeSettings() {
+  const prev = state.prevMode || 'MENU';
+  state.prevMode = null;
+  if (prev === 'MENU') renderMenu();
+  else if (prev === 'INTRO') startLevel(state.levelIdx);
+  else {
+    state.mode = prev === 'PAUSED' ? 'PLAYING' : prev;
+    ui.btnPause.textContent = 'Pause';
+    hideOverlay();
+  }
+}
 
 function renderMenu() {
   state.mode = 'MENU';
@@ -1456,6 +1487,7 @@ window.addEventListener('resize', resizeCanvas);
 ui.btnHome.onclick = renderMenu;
 ui.btnLevels.onclick = renderLevelSelect;
 ui.btnGuide.onclick = () => toggleGuide();
+ui.btnSettings.onclick = openSettings;
 ui.btnGuideClose.onclick = () => toggleGuide(false);
 ui.btnPause.onclick = togglePause;
 ui.btnMute.onclick = () => { state.muted = !state.muted; ui.btnMute.textContent = state.muted ? '🔇' : '🔊'; };

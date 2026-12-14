@@ -127,6 +127,28 @@ button:active { transform: scale(0.97); }
 .lvl-btn strong { font-size: 0.8rem; color: #223220; }
 .lvl-btn span { font-size: 0.68rem; color: #544938; line-height: 1.2; }
 
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  margin: 0.65rem 0 0.85rem;
+  text-align: left;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: #eadfc9;
+  border: 0.08rem solid #cbb894;
+  border-radius: 0.4rem;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.setting-row input[type="range"] { width: 8rem; accent-color: #3d6b3c; cursor: pointer; }
+
 #objective-bar {
   flex: 1;
   min-width: 0;
