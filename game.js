@@ -1496,7 +1496,11 @@ ui.btnGuide.onclick = () => toggleGuide();
 ui.btnSettings.onclick = openSettings;
 ui.btnGuideClose.onclick = () => toggleGuide(false);
 ui.btnPause.onclick = togglePause;
-ui.btnMute.onclick = () => { state.muted = !state.muted; ui.btnMute.textContent = state.muted ? '🔇' : '🔊'; };
+ui.btnMute.onclick = () => {
+  state.muted = !state.muted;
+  ui.btnMute.textContent = state.muted ? '🔇' : '🔊';
+  try { localStorage.setItem('wildlife_muted', state.muted ? '1' : '0'); } catch {}
+};
 ui.btnRestart.onclick = () => {
   ui.btnPause.textContent = 'Pause';
   if (state.mode === 'MENU') renderMenu();
@@ -1526,6 +1530,10 @@ if (ui.touchJoystick) {
 try {
   const savedTheme = localStorage.getItem('wildlife_theme');
   if (savedTheme && THEMES[savedTheme]) state.theme = savedTheme;
+  if (localStorage.getItem('wildlife_muted') === '1') {
+    state.muted = true;
+    ui.btnMute.textContent = '🔇';
+  }
 } catch {}
 applyTheme(state.theme, false);
 buildLevel(0);
