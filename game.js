@@ -789,9 +789,11 @@ function renderLevelSelect() {
     </div>
   `, true);
   ui.card.querySelectorAll('.lvl-btn').forEach(b => b.onclick = () => {
+    const idx = Number(b.dataset.lvl);
+    if (LEVELS[idx].id > state.progress.unlocked) return;
     state.score = 0;
     state.lives = DIFFS[state.diff].lives;
-    startLevel(Number(b.dataset.lvl));
+    startLevel(idx);
   });
   document.getElementById('act-home').onclick = renderMenu;
 }
@@ -876,6 +878,7 @@ function openQuiz() {
           state.player.invuln = 1.0;
           updateHUD();
         } else {
+          state.progress.unlocked = Math.max(state.progress.unlocked, Math.min(LEVELS.length, lv.id + 1));
           const timeBonus = Math.round(state.timer * 4);
           state.score += timeBonus;
           const fact = ANIMALS[tr.animal].fact;
